@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "react", "jsx-a11y", "nextjs", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "env": {
+    "builtin": true,
+    "browser": true,
+    "node": true
+  },
+  "rules": {
+    "no-console": "warn",
+    "no-underscore-dangle": ["warn", { "allow": ["_tag"] }],
+    "eqeqeq": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "react/react-in-jsx-scope": "off",
+    "react/jsx-key": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/exhaustive-deps": "error",
+    "import/no-duplicates": "error",
+    "import/no-unassigned-import": "off",
+    "oxc/no-map-spread": "off",
+    "shadcn/no-arbitrary-values": "error",
+    "shadcn/no-raw-colors": "error",
+    "shadcn/no-restyle": "error",
+    "shadcn/no-inline-styles": "error",
+    "shadcn/no-unknown-classes": "error",
+    "shadcn/require-static-classes": "warn"
+  },
+  "ignorePatterns": [
+    ".next",
+    ".vercel",
+    "node_modules",
+    "next-env.d.ts",
+    "supabase/.temp",
+    "src/components/ui"
+  ],
+  "jsPlugins": ["@shadcn/lint"]
+}
