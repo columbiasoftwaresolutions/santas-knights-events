@@ -1,17 +1,20 @@
 import { Effect } from "effect";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { EmptyState } from "@/components/empty-state";
+import { EventCard } from "@/components/event-card";
+import { EventMap } from "@/components/event-map";
 import { FilterColumn, type Facet } from "@/components/filter-column";
-import { ListingRow } from "@/components/listing-row";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WeekStrip } from "@/components/week-strip";
-import { longDay } from "@/lib/dates";
+import { addDays, longDay, nyToday } from "@/lib/dates";
 import { activeFilters, DEFAULT_SCOPE, filterSummary } from "@/lib/listings/active-filters";
-import { parseFilters } from "@/lib/listings/params";
+import { buildMapData } from "@/lib/listings/map";
+import { hrefFor, parseFilters } from "@/lib/listings/params";
 import { BOROUGHS, COST_LABEL, COST_STATUSES, type Filters } from "@/lib/listings/schema";
 import { ListingRepo } from "@/server/listing-repo";
 import { runServer } from "@/server/run";
@@ -22,26 +25,38 @@ const load = (filters: Filters) =>
     return yield* repo.directory(filters);
   });
 
-const Title = () => (
-  <h1 className="display text-5xl sm:text-6xl">
-    Free martial arts
-    <br />
-    in New York City
-  </h1>
-);
+// The dark cover under the site header. It ends in a torn paper edge, like the main site.
+function Cover({ children }: { children?: ReactNode }) {
+  return (
+    <div className="bg-cover text-cover-foreground">
+      <div className="mx-auto w-full max-w-6xl px-5 pt-6 pb-8">
+        <p className="font-heading text-lg font-bold text-amber">What&rsquo;s free in</p>
+        <h1 className="display text-5xl sm:text-7xl">New York City martial arts</h1>
+        <p className="mt-4 max-w-xl text-cover-foreground/80">
+          Free classes, open mats and events across the five boroughs. Every free listing shows the
+          sentence that says so.
+        </p>
+        {children}
+      </div>
+      <svg
+        viewBox="0 0 1440 28"
+        preserveAspectRatio="none"
+        className="block h-5 w-full text-background"
+        aria-hidden="true"
+      >
+        <path
+          fill="currentColor"
+          d="M0 28V14c120-12 240-12 360-4s240 16 360 10 240-18 360-16 240 10 360 6v18Z"
+        />
+      </svg>
+    </div>
+  );
+}
 
 // The page frame renders instantly. The listings depend on today's date and the URL, so they stream in.
 export default function Home(props: PageProps<"/">) {
   return (
-    <Suspense
-      fallback={
-        <header className="border-b border-rule">
-          <div className="mx-auto w-full max-w-6xl px-5 pt-7 pb-5">
-            <Title />
-          </div>
-        </header>
-      }
-    >
+    <Suspense fallback={<Cover />}>
       <Directory searchParams={props.searchParams} />
     </Suspense>
   );
@@ -86,42 +101,57 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
   const dated = results.length - undated;
   const hasFilters = activeFilters(filters).length > 0;
 
+  const today = nyToday();
+  const dayLead = (day: string) =>
+    day === today ? "Today" : day === addDays(today, 1) ? "Tomorrow" : null;
+
+  const map = buildMapData(results);
+  const boroughHref = (borough: string) => hrefFor({ ...filters, borough });
+  const boroughHrefs = Object.fromEntries(BOROUGHS.map((b) => [b, boroughHref(b)]));
+
   return (
     <>
       <a href="#results" className="sr-only focus:not-sr-only focus:p-3">
         Skip to results
       </a>
-      <header className="border-b border-rule">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end justify-between gap-x-10 gap-y-4 px-5 pt-7 pb-5">
-          <Title />
-          <search>
-            <form action="/" className="flex w-full max-w-sm gap-2 sm:w-auto sm:min-w-80">
-              {Object.entries(filters).map(([k, v]) =>
-                v && k !== "q" ? <input key={k} type="hidden" name={k} value={v} /> : null,
-              )}
-              <div className="flex-1">
-                <Input
-                  name="q"
-                  defaultValue={filters.q}
-                  placeholder="Judo, Harlem, tai chi"
-                  aria-label="Search listings"
-                />
-              </div>
-              <Button type="submit">Search</Button>
-            </form>
-          </search>
-        </div>
-      </header>
+      <Cover>
+        <search>
+          <form action="/" className="mt-6 flex w-full max-w-md gap-2">
+            {Object.entries(filters).map(([k, v]) =>
+              v && k !== "q" ? <input key={k} type="hidden" name={k} value={v} /> : null,
+            )}
+            <div className="flex-1">
+              <Input
+                name="q"
+                defaultValue={filters.q}
+                placeholder="Judo, Harlem, tai chi"
+                aria-label="Search listings"
+              />
+            </div>
+            <Button type="submit">Search</Button>
+          </form>
+        </search>
+      </Cover>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-6 pb-16">
-        <WeekStrip listings={forWeek} filters={filters} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-16">
+        <div className="grid events-grid gap-10">
+          <section id="results" aria-label="Events" tabIndex={-1} className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-heading text-2xl font-bold">Events</h2>
+              <Link href="/submit" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                <PlusIcon aria-hidden="true" />
+                Submit event
+              </Link>
+            </div>
 
-        <div className="mt-8 grid directory-grid gap-10">
-          <aside>
-            <details className="group lg:hidden">
+            <div className="mt-4">
+              <WeekStrip listings={forWeek} filters={filters} />
+            </div>
+
+            <details className="group mt-4" open={hasFilters}>
               <summary className="flex cursor-pointer items-baseline justify-between gap-3 border-y-2 border-ink py-2 marker:content-none">
                 <span className="font-heading text-base font-bold">Filters</span>
-                <span className="min-w-0 truncate text-sm text-muted-foreground group-open:hidden">
+                <span className="min-w-0 truncate text-sm text-muted-foreground">
                   {filterSummary(filters)}
                 </span>
                 <span className="ml-auto text-sm font-semibold" aria-hidden="true">
@@ -130,16 +160,11 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
                 </span>
               </summary>
               <div className="pt-5">
-                <FilterColumn facets={facets} filters={filters} idPrefix="m" />
+                <FilterColumn facets={facets} filters={filters} idPrefix="f" />
               </div>
             </details>
-            <div className="hidden lg:block">
-              <FilterColumn facets={facets} filters={filters} idPrefix="d" />
-            </div>
-          </aside>
 
-          <section id="results" aria-label="Results" tabIndex={-1}>
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-4 text-sm text-muted-foreground">
               {dated} {dated === 1 ? "session" : "sessions"} this week
               {undated > 0 && (
                 <>
@@ -172,23 +197,66 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
               <EmptyState filters={filters} />
             ) : (
               [...byDay.entries()].map(([day, rows]) => (
-                <div
+                <section
                   key={day}
                   id={day === "unscheduled" ? "unscheduled" : undefined}
-                  className="mt-6"
+                  className="relative mt-8 pl-6"
                 >
-                  <h2 className="border-b-2 border-ink pb-1 font-heading text-lg font-bold">
-                    {day === "unscheduled" ? "Schedule not confirmed" : longDay(day)}
-                  </h2>
-                  <ul>
+                  <span className="absolute top-3 left-0 size-2 bg-ink" aria-hidden="true" />
+                  <span
+                    className="absolute top-7 bottom-0 left-1 border-l border-dashed border-rule"
+                    aria-hidden="true"
+                  />
+                  <h3 className="sticky top-0 z-10 bg-background py-1 font-heading text-lg font-bold">
+                    {day === "unscheduled" ? (
+                      "Schedule not confirmed"
+                    ) : (
+                      <>
+                        {dayLead(day) && <span className="mr-2">{dayLead(day)}</span>}
+                        <span className={dayLead(day) ? "font-normal text-muted-foreground" : ""}>
+                          {longDay(day)}
+                        </span>
+                      </>
+                    )}
+                  </h3>
+                  <ul className="mt-2 flex flex-col gap-3">
                     {rows.map((l) => (
-                      <ListingRow key={l.sessionId} listing={l} />
+                      <EventCard key={l.sessionId} listing={l} />
                     ))}
                   </ul>
-                </div>
+                </section>
               ))
             )}
           </section>
+
+          <aside className="order-first lg:order-last">
+            <div className="lg:sticky lg:top-4">
+              <h2 className="font-heading text-base font-bold">On the map</h2>
+              <div className="mt-2">
+                <EventMap data={map} boroughHrefs={boroughHrefs} />
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {map.placed} of {map.placed + map.unplaced}{" "}
+                {map.placed + map.unplaced === 1 ? "listing has" : "listings have"} a mapped
+                location.
+                {map.unplacedByBorough.length > 0 && (
+                  <>
+                    {" "}
+                    Without one:{" "}
+                    {map.unplacedByBorough.map(({ borough, count }, i) => (
+                      <span key={borough}>
+                        {i > 0 && ", "}
+                        <Link href={boroughHref(borough)} className="underline underline-offset-4">
+                          {borough} {count}
+                        </Link>
+                      </span>
+                    ))}
+                    .
+                  </>
+                )}
+              </p>
+            </div>
+          </aside>
         </div>
       </main>
     </>
