@@ -251,6 +251,22 @@ const GAPS = [
   },
 ];
 
+// Invented points inside each neighborhood, so the demo map has pins. Some neighborhoods
+// are left out on purpose: real sources often give no coordinates.
+const POINTS: Record<string, [latitude: number, longitude: number]> = {
+  Harlem: [40.8116, -73.9465],
+  "Sunset Park": [40.6455, -74.0124],
+  "Mott Haven": [40.8089, -73.9229],
+  "Bed-Stuy": [40.6872, -73.9418],
+  Astoria: [40.7644, -73.9235],
+  Midtown: [40.7549, -73.984],
+  "St. George": [40.6437, -74.0736],
+  Williamsburg: [40.7081, -73.9571],
+  Flushing: [40.74, -73.8407],
+  "Washington Heights": [40.8417, -73.9394],
+  "Crown Heights": [40.6694, -73.9422],
+};
+
 // Placeholder only. Rows are flagged isSample, so the UI never renders these as links.
 const PLACEHOLDER_URL = "https://example.invalid/sample";
 
@@ -290,8 +306,8 @@ export function sampleRows(today: string) {
       borough,
       neighborhood,
       venue,
-      latitude: null,
-      longitude: null,
+      latitude: POINTS[neighborhood]?.[0] ?? null,
+      longitude: POINTS[neighborhood]?.[1] ?? null,
       day: addDays(today, offset),
       startTime,
       endTime,
