@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Archivo, Hanken_Grotesk } from "next/font/google";
+import Link from "next/link";
+
+import { buttonVariants } from "@/components/ui/button";
 
 import "./globals.css";
 
@@ -23,7 +26,34 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${archivo.variable} ${hanken.variable} h-full`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <header className="bg-cover text-cover-foreground">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4">
+            <Link href="/" className="wordmark text-base sm:text-lg">
+              Santa&rsquo;s Knights
+            </Link>
+            <nav aria-label="Site" className="flex items-center gap-5 text-sm font-semibold">
+              <Link href="/" className="hover:text-amber">
+                Events
+              </Link>
+              <Link href="/submit" className={buttonVariants({ size: "lg" })}>
+                Submit event
+              </Link>
+            </nav>
+          </div>
+        </header>
+        {children}
+        <footer className="bg-cover text-cover-foreground">
+          <div className="mx-auto w-full max-w-6xl px-5 py-10 text-sm">
+            <p className="wordmark text-base">Santa&rsquo;s Knights</p>
+            <p className="mt-1 font-semibold text-amber">Free martial arts in New York City</p>
+            <p className="mt-3 max-w-prose text-cover-foreground/75">
+              A listing is shown as free only when its source says so in words, and that quote is on
+              the card. Check with the organizer before you go.
+            </p>
+          </div>
+        </footer>
+      </body>
     </html>
   );
 }

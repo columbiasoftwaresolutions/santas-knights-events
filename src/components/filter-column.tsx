@@ -22,7 +22,7 @@ export function FilterColumn({
   idPrefix: string;
 }) {
   return (
-    <div className="flex flex-col gap-7">
+    <div className="grid gap-7 sm:grid-cols-3">
       {facets.map((f) => (
         <section key={f.key} aria-labelledby={`${idPrefix}-${f.key}`}>
           <h2 id={`${idPrefix}-${f.key}`} className="font-heading text-base font-bold">

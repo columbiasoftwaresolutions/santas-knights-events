@@ -34,6 +34,9 @@
   --color-gold: var(--gold);
   --color-green: var(--green);
   --color-rule: var(--rule);
+  --color-cover: var(--cover);
+  --color-cover-foreground: var(--cover-foreground);
+  --color-amber: var(--amber);
 
   --radius-sm: 1px;
   --radius-md: 2px;
@@ -67,6 +70,9 @@
   --ring: #c2331f;
   --gold: #9a6f12;
   --green: #2e5e45;
+  --cover: #16120f;
+  --cover-foreground: #e8e2d4;
+  --amber: #c98a3a;
   --radius: 2px;
 }
 
@@ -93,6 +99,9 @@
   --ring: #e0472f;
   --gold: #d6a544;
   --green: #5e9b7a;
+  --cover: #0f0c0a;
+  --cover-foreground: #f4ecdc;
+  --amber: #d6a544;
 }
 
 @layer base {
@@ -127,6 +136,21 @@
   }
 }
 
+/* Warms the grey basemap toward the paper palette. Only the WebGL canvas is filtered, so pins,
+   controls and attribution keep their own colours. */
+@utility map-warm {
+  & .maplibregl-canvas {
+    filter: brightness(0.95) sepia(0.23);
+  }
+}
+
+/* Events timeline beside a fixed-width sidebar that holds the map. */
+@utility events-grid {
+  @variant lg {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+}
+
 /* Smaller cost mark used in the week strip. */
 @utility mark-sm {
   width: 0.625rem;
@@ -142,6 +166,55 @@
     font-weight: 800;
     letter-spacing: -0.005em;
     line-height: 0.95;
+  }
+
+  /* The Santa's Knights wordmark: wide, heavy, upper case. */
+  .wordmark {
+    font-family: var(--font-heading);
+    font-stretch: 125%;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  /* Map markers are built outside React, so they are styled here. MapLibre positions a
+     marker with its own transform, so these never set one. */
+  .map-pin {
+    display: grid;
+    width: 0.875rem;
+    height: 0.875rem;
+    place-items: center;
+    border: 2px solid var(--background);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .map-pin[data-many="true"] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .map-pin:hover,
+  .map-pin:focus-visible,
+  .map-pin[data-active="true"] {
+    background: var(--ink);
+    box-shadow: 0 0 0 3px var(--primary);
+  }
+  /* Listings known only by borough: dashed, like every other "not confirmed" mark. */
+  .map-badge {
+    border: 2px dashed var(--ink);
+    background: var(--background);
+    padding: 0 0.375rem;
+    color: var(--foreground);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .map-popup-list a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: underline;
   }
 
   /* Cost status as a shape, so it reads without colour or a label.
