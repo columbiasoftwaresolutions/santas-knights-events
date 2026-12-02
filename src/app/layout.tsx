@@ -69,10 +69,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="bg-cover text-cover-foreground">
           <div className="mx-auto w-full max-w-6xl px-5 py-10 text-sm">
             <p className="wordmark text-base">Santa&rsquo;s Knights</p>
-            <p className="mt-1 font-semibold text-amber">Free fitness events in New York City</p>
             <p className="mt-3 max-w-prose text-cover-foreground/75">
-              Events organized here are free to attend. Events found elsewhere show the words that
-              say they are free. Check with the organizer before you go.
+              Check with the organizer before you go.
             </p>
           </div>
         </footer>

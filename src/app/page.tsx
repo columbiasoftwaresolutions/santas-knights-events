@@ -30,11 +30,7 @@ function Cover({ children }: { children?: ReactNode }) {
   return (
     <div className="bg-cover text-cover-foreground">
       <div className="mx-auto w-full max-w-6xl px-5 pt-6 pb-8">
-        <p className="font-heading text-lg font-bold text-amber">What&rsquo;s happening in</p>
-        <h1 className="display text-5xl sm:text-7xl">New York City</h1>
-        <p className="mt-4 max-w-xl text-cover-foreground/80">
-          Free fitness events and ongoing programs across the five boroughs.
-        </p>
+        <h1 className="display max-w-3xl text-5xl sm:text-7xl">Free fitness in New York City</h1>
         {children}
       </div>
       <svg
@@ -138,18 +134,20 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-16">
         <div className="grid events-grid gap-10">
           <section id="results" aria-label="Events" tabIndex={-1} className="min-w-0">
-            <h2 className="font-heading text-2xl font-bold">Events</h2>
+            <h2 className="sr-only">Events</h2>
 
-            <div className="mt-4">
+            <div>
               <WeekStrip listings={week} filters={filters} />
             </div>
 
             <details className="group mt-4" open={hasFilters}>
               <summary className="flex cursor-pointer items-baseline justify-between gap-3 border-y-2 border-ink py-2 marker:content-none">
                 <span className="font-heading text-base font-bold">Filters</span>
-                <span className="min-w-0 truncate text-sm text-muted-foreground">
-                  {filterSummary(filters)}
-                </span>
+                {hasFilters && (
+                  <span className="min-w-0 truncate text-sm text-muted-foreground">
+                    {filterSummary(filters)}
+                  </span>
+                )}
                 <span className="ml-auto text-sm font-semibold" aria-hidden="true">
                   <span className="group-open:hidden">Show</span>
                   <span className="hidden group-open:inline">Hide</span>
@@ -171,6 +169,15 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
                     {ongoing.length} ongoing {ongoing.length === 1 ? "program" : "programs"}
                   </a>
                 </>
+              )}
+              {map.placed > 0 && (
+                <span className="lg:hidden">
+                  {" "}
+                  ·{" "}
+                  <a href="#map" className="underline underline-offset-4">
+                    Map
+                  </a>
+                </span>
               )}
               {hasFilters && (
                 <>
@@ -222,32 +229,12 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
             </section>
           </section>
 
-          <aside className="order-first lg:order-last">
+          <aside id="map" className="scroll-mt-4">
             <div className="lg:sticky lg:top-4">
               <h2 className="font-heading text-base font-bold">On the map</h2>
               <div className="mt-2">
                 <EventMap data={map} boroughHrefs={boroughHrefs} />
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {map.placed} of {map.placed + map.unplaced}{" "}
-                {map.placed + map.unplaced === 1 ? "listing has" : "listings have"} a mapped
-                location.
-                {map.unplacedByBorough.length > 0 && (
-                  <>
-                    {" "}
-                    Without one:{" "}
-                    {map.unplacedByBorough.map(({ borough, count }, i) => (
-                      <span key={borough}>
-                        {i > 0 && ", "}
-                        <Link href={boroughHref(borough)} className="underline underline-offset-4">
-                          {borough} {count}
-                        </Link>
-                      </span>
-                    ))}
-                    .
-                  </>
-                )}
-              </p>
             </div>
           </aside>
         </div>

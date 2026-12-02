@@ -1,5 +1,5 @@
 import { longDay } from "@/lib/dates";
-import { timeRange } from "@/lib/events/display";
+import { timeRange, timesAre } from "@/lib/events/display";
 import type { Ticket } from "@/lib/events/schema";
 
 export function TicketStatus({ ticket }: { ticket: Ticket }) {
@@ -23,7 +23,7 @@ export function TicketDetails({ ticket }: { ticket: Ticket }) {
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">{ticket.event.timezone.replaceAll("_", " ")}</p>
+      <p className="text-sm text-muted-foreground">{timesAre(ticket.event.timezone)}</p>
     </div>
   );
 }
