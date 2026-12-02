@@ -76,7 +76,7 @@ export function EventFields({ event }: { event?: Details }) {
           <Input id="venue" name="venue" required maxLength={160} defaultValue={event?.venue} />
         </Field>
         <Field>
-          <Label htmlFor="address">Street address (optional)</Label>
+          <Label htmlFor="address">Street address</Label>
           <Input id="address" name="address" maxLength={200} defaultValue={event?.address ?? ""} />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
