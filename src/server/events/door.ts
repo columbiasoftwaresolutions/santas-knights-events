@@ -79,10 +79,11 @@ export const setCheckIn = Effect.fn("setCheckIn")(function* (
       where id = ${registrationId} and offering_id = ${offeringId} and status = 'confirmed'
     `;
       if (!registration)
-        yield* new Invalid({ message: "Use a confirmed registration for this date" });
+        return yield* new Invalid({ message: "Use a confirmed registration for this date" });
       if (present) yield* checkIn(registrationId, meetingId, offeringId);
       else
         yield* sql`delete from app.check_ins where meeting_id = ${meetingId} and registration_id = ${registrationId}`;
+      return undefined;
     }),
   );
 });

@@ -70,12 +70,13 @@ const insertDates = Effect.fn("insertDates")(function* (
       };
     }),
   );
-  if (!Arr.isArrayNonEmpty(rows)) return;
+  if (!Arr.isArrayNonEmpty(rows)) return undefined;
   const inserted = yield* sql`
     insert into app.meetings ${sql.insert(rows)} on conflict (offering_id, starts_at) do nothing returning id
   `;
   if (inserted.length !== dates.length)
-    yield* new Invalid({ message: "That offering already has a date at this time" });
+    return yield* new Invalid({ message: "That offering already has a date at this time" });
+  return undefined;
 });
 
 const detailsRow = (details: EventDetails) => ({
@@ -131,9 +132,10 @@ export const updateDetails = Effect.fn("updateDetails")(function* (
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const event = yield* managedEventLock(actor, sql`e.id = ${eventId}`);
-      if (event.status === "cancelled") yield* new Closed();
+      if (event.status === "cancelled") return yield* new Closed();
       const valid = yield* decode(EventDetails, details);
       yield* sql`update app.events set ${sql.update(detailsRow(valid))} where id = ${eventId}`;
+      return undefined;
     }),
   );
 });
@@ -144,15 +146,16 @@ export const publishEvent = Effect.fn("publishEvent")(function* (actor: Account,
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const event = yield* managedEventLock(actor, sql`e.id = ${eventId}`);
-      if (event.status === "cancelled") yield* new Closed();
-      if (event.status === "published") return;
+      if (event.status === "cancelled") return yield* new Closed();
+      if (event.status === "published") return undefined;
       const [future] = yield* sql`
       select 1 from app.meetings m join app.offerings o on o.id = m.offering_id
       where o.event_id = ${eventId} and m.cancelled_at is null and m.starts_at > statement_timestamp()
       limit 1
     `;
-      if (!future) yield* new Invalid({ message: "Add a future date before publishing" });
+      if (!future) return yield* new Invalid({ message: "Add a future date before publishing" });
       yield* sql`update app.events set status = 'published' where id = ${eventId}`;
+      return undefined;
     }),
   );
 });
@@ -195,7 +198,7 @@ export const cancelMeeting = Effect.fn("cancelMeeting")(function* (
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const { event, offeringId } = yield* lockMeeting(actor, meetingId);
-      if (event.status === "cancelled") yield* new Closed();
+      if (event.status === "cancelled") return yield* new Closed();
       yield* sql`
       update app.meetings set cancelled_at = statement_timestamp()
       where id = ${meetingId} and cancelled_at is null
@@ -203,6 +206,7 @@ export const cancelMeeting = Effect.fn("cancelMeeting")(function* (
       const state = yield* offeringState(offeringId);
       if (!state.live) yield* cancelActive(sql`offering_id = ${offeringId}`);
       else if (state.open && state.waitlisted) yield* promote(offeringId);
+      return undefined;
     }),
   );
 });
@@ -217,7 +221,7 @@ export const moveMeeting = Effect.fn("moveMeeting")(function* (
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const { event, offeringId } = yield* lockMeeting(actor, meetingId);
-      if (event.status === "cancelled") yield* new Closed();
+      if (event.status === "cancelled") return yield* new Closed();
       const { starts_at, ends_at } = yield* times(
         yield* decode(MeetingInput, input),
         event.timezone,
@@ -226,13 +230,14 @@ export const moveMeeting = Effect.fn("moveMeeting")(function* (
       select 1 from app.meetings where offering_id = ${offeringId} and starts_at = ${starts_at} and id <> ${meetingId}
     `;
       if (conflict)
-        yield* new Invalid({ message: "That offering already has a date at this time" });
+        return yield* new Invalid({ message: "That offering already has a date at this time" });
       const [moved] = yield* sql`
       update app.meetings set starts_at = ${starts_at}, ends_at = ${ends_at}
       where id = ${meetingId} and cancelled_at is null returning id
     `;
-      if (!moved) yield* new Closed();
+      if (!moved) return yield* new Closed();
       yield* promote(offeringId);
+      return undefined;
     }),
   );
 });
@@ -251,16 +256,16 @@ export const addDates = Effect.fn("addDates")(function* (
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const event = yield* managedEventLock(actor, sql`e.id = ${eventId}`);
-      if (event.status === "cancelled") yield* new Closed();
+      if (event.status === "cancelled") return yield* new Closed();
       if (event.booking === "one_time")
-        yield* new Invalid({ message: "A one-time event has one date" });
+        return yield* new Invalid({ message: "A one-time event has one date" });
       const dates = yield* decode(Dates, input);
       const [existing] = yield* sql<{ count: number }>`
       select count(*)::int from app.meetings m join app.offerings o on o.id = m.offering_id
       where o.event_id = ${eventId} and m.cancelled_at is null
     `;
       if (existing!.count + dates.length > MAX_DATES)
-        yield* new Invalid({ message: `Use at most ${MAX_DATES} live dates` });
+        return yield* new Invalid({ message: `Use at most ${MAX_DATES} live dates` });
       const offerings = yield* offeringLocks(sql`o.event_id = ${eventId}`);
       // New individual dates inherit capacity from the earliest scheduled date.
       const [reference] = yield* sql<{ capacity: number | null }>`
@@ -273,6 +278,7 @@ export const addDates = Effect.fn("addDates")(function* (
         reference?.capacity ?? null,
         dates,
       );
+      return undefined;
     }),
   );
 });
@@ -290,7 +296,7 @@ export const setCapacity = Effect.fn("setCapacity")(function* (
         actor,
         sql`e.id = (select event_id from app.offerings where id = ${offeringId})`,
       );
-      if (event.status === "cancelled") yield* new Closed();
+      if (event.status === "cancelled") return yield* new Closed();
       const [offering] = yield* offeringLocks(sql`o.id = ${offeringId}`);
       const valid = yield* decode(Capacity, capacity);
       const state = yield* offeringState(offeringId);
@@ -299,12 +305,13 @@ export const setCapacity = Effect.fn("setCapacity")(function* (
         valid < state.confirmed &&
         (offering!.capacity === null || valid < offering!.capacity)
       ) {
-        yield* new Invalid({
+        return yield* new Invalid({
           message: "Capacity cannot be reduced below the confirmed count",
         });
       }
       yield* sql`update app.offerings set capacity = ${valid} where id = ${offeringId}`;
       yield* promote(offeringId);
+      return undefined;
     }),
   );
 });
