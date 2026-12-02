@@ -22,6 +22,9 @@ interface ExternalEventDetails {
   ages: string | null;
   url: string;
   registrationUrl: string | null;
+  // The source's own words for why this is free, and the page they are on.
+  quote: string;
+  quoteUrl: string;
 }
 
 type DatedExternalEvent = ExternalEventDetails & {
@@ -49,7 +52,8 @@ export const externalUpcoming = Effect.fn("externalUpcoming")(function* (
     const dated: DatedExternalEvent[] = [];
     const undated: UndatedExternalEvent[] = [];
     for (const session of sessions) {
-      if (session.isSample) continue;
+      // The schema already refuses a free listing without evidence.
+      if (session.isSample || !session.evidence) continue;
       const details = {
         key: session.sessionId,
         title: session.title,
@@ -63,6 +67,8 @@ export const externalUpcoming = Effect.fn("externalUpcoming")(function* (
         ages: session.ages,
         url: session.sourceUrl,
         registrationUrl: session.registrationUrl,
+        quote: session.evidence.quote,
+        quoteUrl: session.evidence.url,
       };
       if (session.day === null) {
         undated.push({

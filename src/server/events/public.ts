@@ -1,11 +1,11 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
 
-import type { EventCardData, Filters } from "@/lib/events/schema";
+import type { EventCardData } from "@/lib/events/schema";
 
 import { counts, eventPage, firstLiveDate, meetingFields, signupOpen } from "./queries";
 
-export const upcoming = Effect.fn("upcoming")(function* (filters: Filters) {
+export const upcoming = Effect.fn("upcoming")(function* () {
   const sql = yield* SqlClient;
   const dates = yield* sql<EventCardData>`
     select e.id as "eventId", e.slug, m.id as "meetingId", e.title, org.name as organizer,
@@ -20,40 +20,7 @@ export const upcoming = Effect.fn("upcoming")(function* (filters: Filters) {
       and m.starts_at < (local.today + 7)::timestamp at time zone 'America/New_York'
     order by m.starts_at, m.id
   `;
-  const query = filters.q?.trim().toLowerCase();
-  const borough = new Map<string, number>();
-  const activity = new Map<string, number>();
-  const forWeek: EventCardData[] = [];
-  const cards: EventCardData[] = [];
-  for (const card of dates) {
-    if (
-      query &&
-      ![card.title, card.organizer, card.activity, card.venue, card.borough, card.city]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
-    )
-      continue;
-    const matchesBorough = !filters.borough || card.borough === filters.borough;
-    const matchesActivity = !filters.activity || card.activity === filters.activity;
-    const matchesDay = !filters.day || card.day === filters.day;
-    if (matchesBorough && matchesActivity) {
-      forWeek.push(card);
-      if (matchesDay) cards.push(card);
-    }
-    if (matchesDay && matchesActivity && card.borough) {
-      borough.set(card.borough, (borough.get(card.borough) ?? 0) + 1);
-    }
-    if (matchesDay && matchesBorough) {
-      activity.set(card.activity, (activity.get(card.activity) ?? 0) + 1);
-    }
-  }
-  return {
-    cards,
-    forWeek,
-    counts: { borough: Object.fromEntries(borough), activity: Object.fromEntries(activity) },
-  };
+  return [...dates];
 });
 
 export const eventBySlug = Effect.fn("eventBySlug")(function* (slug: string) {

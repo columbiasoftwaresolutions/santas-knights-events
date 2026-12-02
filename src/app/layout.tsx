@@ -21,9 +21,8 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Free martial arts in NYC",
-  description:
-    "Free martial arts classes, open mats and events across New York City, with the source text that says each one is free.",
+  title: "Free fitness events in New York City",
+  description: "Find, join and organize free fitness events across New York City.",
 };
 
 async function SessionButton() {
@@ -70,10 +69,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="bg-cover text-cover-foreground">
           <div className="mx-auto w-full max-w-6xl px-5 py-10 text-sm">
             <p className="wordmark text-base">Santa&rsquo;s Knights</p>
-            <p className="mt-1 font-semibold text-amber">Free martial arts in New York City</p>
+            <p className="mt-1 font-semibold text-amber">Free fitness events in New York City</p>
             <p className="mt-3 max-w-prose text-cover-foreground/75">
-              A listing is shown as free only when its source says so in words, and that quote is on
-              the card. Check with the organizer before you go.
+              Events organized here are free to attend. Events found elsewhere show the words that
+              say they are free. Check with the organizer before you go.
             </p>
           </div>
         </footer>
