@@ -14,11 +14,23 @@
   "rules": {
     "no-console": "warn",
     "no-underscore-dangle": ["warn", { "allow": ["_tag"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["effect/sql", "effect/sql/*", "@effect/sql-*"],
+            "message": "SQL lives in src/server/events and src/server/db.ts, where every function checks who is asking."
+          }
+        ]
+      }
+    ],
     "eqeqeq": "error",
     "no-var": "error",
     "prefer-const": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/no-explicit-any": "error",
+    "typescript/no-unsafe-type-assertion": "off",
     "react/react-in-jsx-scope": "off",
     "react/jsx-key": "error",
     "react/jsx-no-target-blank": "error",
@@ -33,6 +45,12 @@
     "shadcn/no-unknown-classes": "error",
     "shadcn/require-static-classes": "warn"
   },
+  "overrides": [
+    {
+      "files": ["src/server/db.ts", "src/server/events/**", "supabase/tests/**"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ],
   "ignorePatterns": [
     ".next",
     ".vercel",

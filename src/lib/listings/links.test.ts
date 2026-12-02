@@ -37,7 +37,13 @@ describe("listingLinks", () => {
   it("links the evidence page only when it differs from the listing's own page", () => {
     expect(listingLinks(makeListing()).evidenceHref).toBeNull();
     const elsewhere = makeListing({
-      evidence: { ...makeListing().evidence, url: "https://www.nyc.gov/policy" },
+      evidence: {
+        quote: "Free",
+        source: "City",
+        supports: "free",
+        url: "https://www.nyc.gov/policy",
+        checkedOn: "2026-11-11",
+      },
     });
     expect(listingLinks(elsewhere).evidenceHref).toBe("https://www.nyc.gov/policy");
   });
