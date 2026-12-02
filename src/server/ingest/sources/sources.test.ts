@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Candidate } from "../types";
 import { curated, CURATED } from "./curated";
 import { parseOac } from "./nyc-aging-oac";
-import { freeSentence, parseParksEvents } from "./parks-events";
+import { freeSentence, parksEvents, parseParksEvents } from "./parks-events";
 
 const decode = Schema.decodeUnknownSync(Candidate);
 const FETCHED = "2026-11-11T17:00:00.000Z";
@@ -49,7 +49,7 @@ describe("parks events", () => {
   ];
   const result = parseParksEvents(JSON.stringify(rows), FETCHED);
 
-  it("keeps martial arts titles and counts what it dropped", () => {
+  it("keeps fitness titles and counts what it dropped", () => {
     expect(result.fetched).toBe(4);
     expect(result.candidates).toHaveLength(2);
     expect(result.rejected).toBe(2);
@@ -110,6 +110,81 @@ describe("parks events", () => {
     expect(freeSentence("Fitness for all. Free to join. Meet at the lawn.")).toBe("Free to join.");
     expect(freeSentence("Registration required. $20 fee.")).toBeNull();
     expect(freeSentence("Not free for non-members.")).toBeNull();
+  });
+
+  it("uses the event's own participation wording even when Parks runs sentences together", () => {
+    // NYC Open Data w3wp-dpdi, GUID 2094561.
+    const run = {
+      title: "NYRR Open Run: Canarsie Park",
+      guid: "2094561",
+      link: { url: "http://www.nycgovparks.org/events/2026/12/05/nyrr-open-run-canarsie-park" },
+      description:
+        "The program is free and open to runners and walkers of all ages, abilities, and experience levels.Canarsie Park serves the neighborhoods of Canarsie and nearby Flatlands, Mill Basin, Marine Park, and Bergen Beach.",
+      starttime: "2026-12-05T08:45:00.000",
+    };
+    const otherEvent = { ...run, title: "Yoga", guid: "other" };
+    const scan = parseParksEvents(JSON.stringify([run, otherEvent]), FETCHED);
+    const [candidate, unrelated] = scan.candidates.map((raw) => decode(raw));
+    expect(candidate?.listing.cost_status).toBe("free");
+    expect(candidate?.evidence[0]?.quote).toMatch(/free and open to runners and walkers/i);
+    expect(unrelated?.listing.cost_status).toBe("unverified");
+  });
+
+  it.each([true, false])(
+    "requires a verified program quote for Shape Up classes (%s)",
+    async (readable) => {
+      // Trimmed NYC Open Data row 2301508 and the matching NYC311 article.
+      const pilates = {
+        title: "Mat Pilates",
+        guid: "2301508",
+        link: { url: "http://www.nycgovparks.org/events/2026/12/02/mat-pilates" },
+        description:
+          "Mat Pilates is a beginner exercise class which concentrates on strengthening the body with an emphasis on core strength.",
+        categories: "Fitness | Shape Up NYC | Exercise Classes | Yoga & Pilates Classes",
+        registration_url: rows[0]!.registration_url,
+        starttime: "2026-12-02T17:45:00.000",
+      };
+      const unrelated = { ...pilates, guid: "unrelated", categories: "Fitness | Exercise Classes" };
+      const paid = { ...pilates, guid: "paid", registration_description: "$10 equipment fee." };
+      const adapter = parksEvents(async (input) => {
+        const url =
+          typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (url.startsWith("https://data.cityofnewyork.us/")) {
+          return Response.json([pilates, unrelated, paid]);
+        }
+        return readable
+          ? new Response(
+              "<p>Through Shape Up NYC, the Department of Parks and Recreation offers free fitness classes every week at recreation centers and other locations across the five boroughs.</p>",
+            )
+          : new Response("", { status: 403 });
+      });
+      const { candidates } = await adapter.collect();
+      const listings = new Map(
+        candidates.map((raw) => {
+          const c = decode(raw);
+          return [c.listing.external_id, c];
+        }),
+      );
+      expect(listings.get("unrelated")?.listing.cost_status).toBe("unverified");
+      expect(listings.get("paid")?.listing.cost_status).toBe("unverified");
+      expect(listings.get(pilates.guid)?.listing.cost_status).toBe(
+        readable ? "free_with_registration" : "unverified",
+      );
+      expect(listings.get(pilates.guid)?.evidence[0]?.url).toBe(
+        readable ? "https://portal.311.nyc.gov/article/?kanumber=KA-02732" : undefined,
+      );
+    },
+  );
+
+  it("keeps one occurrence per GUID and hides an explicit cancellation", () => {
+    const row = rows[0]!;
+    const cancelled = { ...row, title: `CANCELED: ${row.title}` };
+    const malformed = { ...row, guid: "bad", starttime: "2026-13-18T10:00:00.000" };
+    const scanned = parseParksEvents(JSON.stringify([row, cancelled, row, malformed]), FETCHED);
+    const candidates = scanned.candidates.map((raw) => decode(raw));
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.listing.status).toBe("hidden");
+    expect(candidates[0]?.occurrences[0]?.cancelled).toBe(true);
   });
 });
 
