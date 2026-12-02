@@ -19,6 +19,7 @@ export function activeFilters(filters: Filters): ActiveFilter[] {
 }
 
 export function filterSummary(filters: Filters): string {
-  const active = activeFilters(filters);
-  return active.length === 0 ? "All free events" : active.map((filter) => filter.label).join(", ");
+  return activeFilters(filters)
+    .map((filter) => filter.label)
+    .join(", ");
 }
