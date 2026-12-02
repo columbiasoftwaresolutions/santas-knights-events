@@ -54,7 +54,14 @@ export class ListingRepo extends Context.Service<
 
       const loadAll = Effect.fn("ListingRepo.supabase.load")(function* () {
         const data = yield* dbCall<unknown>("read listings", () =>
-          client.from("listings").select(LISTING_SELECT).eq("status", "active").limit(2000),
+          client
+            .from("listings")
+            .select(LISTING_SELECT)
+            .eq("status", "active")
+            // Most recently seen first: the API returns at most 1,000 rows, and past events
+            // are the ones no longer seen.
+            .order("last_seen_at", { ascending: false })
+            .limit(1000),
         ).pipe(Effect.mapError((cause) => new ListingRepoError({ cause })));
         // The select string is built at runtime, so supabase-js cannot type it. The rows
         // are checked field by field when each session is decoded below.
