@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 
-import { NYC_BOUNDS, type MapData } from "@/lib/listings/map";
+import { NYC_BOUNDS, type MapData } from "@/lib/events/map";
 import type { Borough } from "@/lib/listings/schema";
 
 // MapLibre 6 no longer inlines its worker. The bundler turns this into a same-origin asset URL.

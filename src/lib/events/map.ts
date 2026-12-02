@@ -1,20 +1,13 @@
-import { BOROUGHS, type Borough, type CostStatus, type Listing } from "./schema";
+import { BOROUGHS, type Borough } from "@/lib/listings/schema";
+
+import type { DirectoryEvent } from "./directory";
 
 // What the map shows, worked out from the same listings as the page. Only real
 // coordinates become pins. A listing without them is counted under its borough
 // instead, so it is never placed somewhere it might not be.
 
-// Roughly the five boroughs. A coordinate outside this box is a data error, not a place to pin.
+// Default map viewport.
 export const NYC_BOUNDS = { west: -74.26, south: 40.49, east: -73.69, north: 40.92 } as const;
-
-export function inNyc(latitude: number, longitude: number): boolean {
-  return (
-    latitude >= NYC_BOUNDS.south &&
-    latitude <= NYC_BOUNDS.north &&
-    longitude >= NYC_BOUNDS.west &&
-    longitude <= NYC_BOUNDS.east
-  );
-}
 
 // Plain data on purpose: this crosses from the server page into the client map.
 export interface MapPinListing {
@@ -22,7 +15,6 @@ export interface MapPinListing {
   // The id of the first card for this listing, so a pin can point at it.
   anchor: string;
   title: string;
-  costStatus: CostStatus;
 }
 
 export interface MapPin {
@@ -40,33 +32,38 @@ export interface MapData {
   unplacedByBorough: { borough: Borough; count: number }[];
 }
 
-export const cardAnchor = (sessionId: string) => `s-${sessionId}`;
+export const cardAnchor = (event: DirectoryEvent) => `${event.source}-${event.key}`;
+export const mapEventId = (event: DirectoryEvent) =>
+  event.source === "native" ? event.eventId : cardAnchor(event);
 
-export function buildMapData(listings: ReadonlyArray<Listing>): MapData {
+export function buildMapData(listings: readonly DirectoryEvent[]): MapData {
   // A listing appears once per session. Its first session is the soonest, so that card is the anchor.
-  const byListing = new Map<string, Listing>();
-  for (const l of listings) if (!byListing.has(l.id)) byListing.set(l.id, l);
+  const byListing = new Map<string, DirectoryEvent>();
+  for (const event of listings) {
+    const id = mapEventId(event);
+    if (!byListing.has(id)) byListing.set(id, event);
+  }
 
   const pins = new Map<string, MapPin>();
   const boroughCounts = new Map<Borough, number>();
   let unplaced = 0;
 
-  for (const l of byListing.values()) {
+  for (const [id, l] of byListing) {
     const { latitude, longitude } = l;
-    if (latitude !== null && longitude !== null && inNyc(latitude, longitude)) {
+    if (latitude !== null && longitude !== null) {
       // Listings at the same venue share one pin, or the top one would hide the rest.
       const key = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
       const pin = pins.get(key) ?? { key, latitude, longitude, listings: [] };
       pin.listings.push({
-        id: l.id,
-        anchor: cardAnchor(l.sessionId),
+        id,
+        anchor: cardAnchor(l),
         title: l.title,
-        costStatus: l.costStatus,
       });
       pins.set(key, pin);
     } else {
       unplaced += 1;
-      if (l.borough) boroughCounts.set(l.borough, (boroughCounts.get(l.borough) ?? 0) + 1);
+      const borough = BOROUGHS.find((value) => value === l.borough);
+      if (borough) boroughCounts.set(borough, (boroughCounts.get(borough) ?? 0) + 1);
     }
   }
 

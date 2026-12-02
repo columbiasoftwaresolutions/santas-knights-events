@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-import type { MapData } from "@/lib/listings/map";
+import type { MapData } from "@/lib/events/map";
 
 // The map needs the browser (WebGL), so it loads after the page. `ssr: false` is only
 // allowed in a Client Component, which is why this wrapper exists.
