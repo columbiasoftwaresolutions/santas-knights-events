@@ -207,7 +207,7 @@ it("preserves local time across daylight saving and refuses a nonexistent time",
   expect(rows.map(({ starts }) => starts)).toEqual(["14:00", "13:00"]);
 });
 
-it("counts alternate facets and keeps the week results when a day is selected", async () => {
+it("lists a week of live dates, without hidden events or cancelled dates", async () => {
   // Leave a day of margin on either side of the New York window for midnight rollover.
   const {
     rows: [local],
@@ -215,42 +215,25 @@ it("counts alternate facets and keeps the week results when a day is selected", 
     select (today + 1)::text as first, (today + 2)::text as second, (today + 8)::text as outside
     from (select (now() at time zone 'America/New_York')::date as today) local
   `);
-  const input = newEvent({
-    booking: "each_date",
-    meetings: [date(local!.first), date(local!.second), date(local!.outside)],
-  });
-  const manhattan = await run(fixture(input, false));
-  const brooklyn = await run(
+  const shown = await run(
     fixture(
       newEvent({
-        details: { ...input.details, borough: "Brooklyn" },
-        meetings: [date(local!.second)],
+        booking: "each_date",
+        meetings: [date(local!.first), date(local!.second), date(local!.outside)],
       }),
     ),
   );
-  const running = await run(
-    fixture(
-      newEvent({
-        details: { ...input.details, activity: "Running" },
-        meetings: [date(local!.second)],
-      }),
-    ),
+  const hidden = await run(fixture(newEvent({ meetings: [date(local!.second)] })));
+  const cancelled = await run(fixture(newEvent({ meetings: [date(local!.second)] })));
+  const draft = await run(fixture(newEvent({ meetings: [date(local!.second)] }), false));
+  await db.query("update app.events set hidden_at = now() where id = $1", [hidden.id]);
+  await run(cancelMeeting(cancelled.owner, cancelled.meetingId));
+  const cards = (await run(upcoming())).filter((card) =>
+    [shown.id, hidden.id, cancelled.id, draft.id].includes(card.eventId),
   );
-  await run(publishEvent(manhattan.owner, manhattan.id));
-  const week = await run(
-    upcoming({ day: local!.second, activity: "Tai chi", borough: "Manhattan" }),
-  );
-  expect(week.cards.map((card) => card.eventId)).toEqual([manhattan.id]);
-  expect(week.forWeek.map((card) => card.day)).toEqual([local!.first, local!.second]);
-  expect(week.counts).toEqual({
-    borough: { Manhattan: 1, Brooklyn: 1 },
-    activity: { "Tai chi": 1, Running: 1 },
-  });
-  await db.query("update app.events set hidden_at = now() where id = $1", [brooklyn.id]);
-  await run(cancelMeeting(running.owner, running.meetingId));
-  expect((await run(upcoming({}))).forWeek.map((card) => card.eventId)).toEqual([
-    manhattan.id,
-    manhattan.id,
+  expect(cards.map((card) => [card.eventId, card.day])).toEqual([
+    [shown.id, local!.first],
+    [shown.id, local!.second],
   ]);
 });
 

@@ -37,6 +37,8 @@ it("merges both sources and counts each facet independently of its selection", (
     startTime: "08:00",
     url: "https://example.org",
     registrationUrl: null,
+    quote: "This class is free",
+    quoteUrl: "https://example.org/free",
   };
   const programs: ExternalEvent[] = [
     external,

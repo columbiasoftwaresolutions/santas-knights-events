@@ -65,7 +65,7 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
   await connection();
   const filters = parseFilters(await searchParams);
   const [native, external] = await Promise.allSettled([
-    load(upcoming({})),
+    load(upcoming()),
     Effect.runPromise(externalUpcoming()),
   ]);
   if (native.status === "rejected") {
@@ -77,7 +77,7 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
     console.error("Could not read external upcoming events", external.reason);
   }
   const { dated, week, ongoing, counts } = buildDirectory(
-    native.status === "fulfilled" ? native.value.cards : [],
+    native.status === "fulfilled" ? native.value : [],
     external.status === "fulfilled" ? [...external.value.dated, ...external.value.undated] : [],
     filters,
   );

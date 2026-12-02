@@ -54,6 +54,12 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
           {event.day === null && event.scheduleText && (
             <p className="mt-3 text-sm">{event.scheduleText}</p>
           )}
+          <blockquote className="mt-3 border-l-2 border-primary pl-3 text-sm text-foreground/85">
+            &ldquo;{event.quote}&rdquo;{" "}
+            <OutboundLink href={event.quoteUrl} className="text-xs text-muted-foreground">
+              Why this is free
+            </OutboundLink>
+          </blockquote>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
             {event.registrationUrl && (
               <OutboundLink
