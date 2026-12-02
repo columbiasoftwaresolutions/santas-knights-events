@@ -34,7 +34,7 @@ export default function EventMapCanvas({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
     // Swap the map for a plain message. The list on the page still has everything.
     const fail = () => {
       container.hidden = true;
@@ -57,7 +57,7 @@ export default function EventMapCanvas({
     } catch {
       // No WebGL: the constructor throws.
       fail();
-      return;
+      return undefined;
     }
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     let loaded = false;

@@ -71,7 +71,7 @@ function localParts(floating: string | undefined) {
   return m ? { day: m[1]!, time: m[2]! } : null;
 }
 
-export function parksEventToCandidate(row: ParksRow, fetchedAt: string): unknown | null {
+export function parksEventToCandidate(row: ParksRow, fetchedAt: string): unknown {
   const title = row.title?.trim();
   const guid = row.guid?.trim();
   // The title decides relevance. A description that merely mentions kickboxing
