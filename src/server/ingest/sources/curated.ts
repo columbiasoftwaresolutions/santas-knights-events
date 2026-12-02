@@ -6,10 +6,10 @@ import type { ListingPayload, Source, SourceDef, SourceResult } from "../types";
 // Listings a person has read and approved. Each carries the quote that justifies
 // its cost status and the page it came from. At every run the quote is looked up
 // on that page again: if it is gone, the listing is kept but drops to "unverified".
-// Quotes below were checked verbatim against the live pages on 2026-11-11.
+// Santa's Knights quotes were rechecked on 2026-12-02. The other quotes were
+// checked on 2026-11-11.
 
-const SK_FREE_PAGE = "https://www.santasknights.org/in-person";
-const SK_FREE_QUOTE = "All classes are 100% FREE, 100% of the time, no-questions-asked!";
+const SK_FREE_QUOTE = "Free class reservation with a quick one-time waiver.";
 const SK_ADDRESS = "530 West 133rd Street, New York, NY 10027";
 
 interface CuratedEntry {
@@ -22,34 +22,38 @@ const santasKnights = (
   slug: string,
   title: string,
   pageSlug: string,
+  bookingSlug: string,
   extra: Partial<ListingPayload>,
-): CuratedEntry => ({
-  listing: {
-    dedupe_key: `sk:${slug}`,
-    title,
-    category_slug: "class",
-    discipline_slug: "medieval-combat",
-    venue: "Manhattanville Community Center",
-    address: SK_ADDRESS,
-    borough: "Manhattan",
-    neighborhood: "Harlem",
-    latitude: null,
-    longitude: null,
-    source_url: `https://www.santasknights.org/service-page/${pageSlug}`,
-    registration_url: `https://www.santasknights.org/booking-calendar/${pageSlug}`,
-    registration_notes:
-      "Book through Santa's Knights. The class schedule is in their booking calendar.",
-    cost_status: "free_with_registration",
-    ...extra,
-  },
-  evidence: { quote: SK_FREE_QUOTE, url: SK_FREE_PAGE },
-});
+): CuratedEntry => {
+  const bookingPage = `https://www.gladiators.nyc/book-online/${bookingSlug}`;
+  return {
+    listing: {
+      dedupe_key: `sk:${slug}`,
+      title,
+      discipline_slug: "medieval-combat",
+      venue: "Manhattanville Community Center",
+      address: SK_ADDRESS,
+      borough: "Manhattan",
+      neighborhood: "Harlem",
+      source_url: `https://www.santasknights.org/service-page/${pageSlug}`,
+      registration_url: bookingPage,
+      registration_notes:
+        "Sign in to reserve through Gladiators NYC and complete a one-time waiver.",
+      schedule_text:
+        "Confirm the next session for this class with Santa's Knights before visiting.",
+      cost_status: "free_with_registration",
+      ...extra,
+    },
+    evidence: { quote: SK_FREE_QUOTE, url: bookingPage },
+  };
+};
 
 export const CURATED: ReadonlyArray<CuratedEntry> = [
   santasKnights(
     "gladiator-bootcamp",
     "Gladiator Bootcamp (open to all levels)",
     "gladiator-bootcamp-open-to-all-levels",
+    "gladiator-bootcamp",
     {
       ages_text: "Adults and teens",
     },
@@ -58,6 +62,7 @@ export const CURATED: ReadonlyArray<CuratedEntry> = [
     "womens-medieval-combat",
     "Women's Medieval Combat & Fitness",
     "women-s-medieval-combat-fitness",
+    "womens-medieval-combat-fitness",
     {
       ages_text: "Ages 18 and older",
       eligibility: "Women only. All skill levels, equipment provided for beginners.",
@@ -67,6 +72,7 @@ export const CURATED: ReadonlyArray<CuratedEntry> = [
     "veterans",
     "Gladiators NYC for Military Veterans",
     "gladiators-nyc-for-military-veterans",
+    "military-veterans-combat-training",
     {
       eligibility: "U.S. military veterans",
     },
