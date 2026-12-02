@@ -74,6 +74,8 @@
   --cover-foreground: #e8e2d4;
   --amber: #c98a3a;
   --radius: 2px;
+  --qr-background: #fff;
+  --qr-foreground: #000;
 }
 
 .dark {
