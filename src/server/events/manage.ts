@@ -61,9 +61,20 @@ const insertDates = Effect.fn("insertDates")(function* (
   dates: readonly MeetingInput[],
 ) {
   const sql = yield* SqlClient;
-  const rows = yield* Effect.forEach(dates, (date) =>
+  const periods = yield* Effect.forEach(dates, (date) => times(date, event.timezone));
+  if (!Arr.isArrayNonEmpty(periods)) return undefined;
+  // One live date per start time across the whole event. Otherwise a repeating event would get a
+  // second roster, with its own capacity, for a slot it already has.
+  const starts = periods.map((period) => period.starts_at);
+  const taken = yield* sql`
+    select 1 from app.meetings m join app.offerings o on o.id = m.offering_id
+    where o.event_id = ${event.id} and m.cancelled_at is null and m.starts_at in ${sql.in(starts)}
+    limit 1
+  `;
+  if (taken.length > 0 || new Set(starts).size !== starts.length)
+    return yield* new Invalid({ message: "This event already has a date at that time" });
+  const rows = yield* Effect.forEach(periods, (period) =>
     Effect.gen(function* () {
-      const period = yield* times(date, event.timezone);
       return {
         offering_id: initialOffering ?? (yield* newOffering(event.id, capacity)),
         ...period,
@@ -134,15 +145,26 @@ export const updateDetails = Effect.fn("updateDetails")(function* (
       const event = yield* managedEventLock(actor, sql`e.id = ${eventId}`);
       if (event.status === "cancelled") return yield* new Closed();
       const valid = yield* decode(EventDetails, details);
-      yield* sql`update app.events set ${sql.update(detailsRow(valid))} where id = ${eventId}`;
+      // A new address drops the old map point until a lookup for the new one lands.
+      yield* sql`
+      update app.events set ${sql.update(detailsRow(valid))},
+        latitude = case when (address, city, borough) is not distinct from
+          (${valid.address}, ${valid.city}, ${valid.borough}) then latitude end,
+        longitude = case when (address, city, borough) is not distinct from
+          (${valid.address}, ${valid.city}, ${valid.borough}) then longitude end
+      where id = ${eventId}
+    `;
       return undefined;
     }),
   );
 });
 
+// Stores the point found for `place`, but only while the event is still at that place: a lookup
+// that finishes after a newer edit is dropped.
 export const setLocation = Effect.fn("setLocation")(function* (
   actor: Account,
   eventId: string,
+  place: Pick<EventDetails, "address" | "city" | "borough">,
   point: { latitude: number; longitude: number } | null,
 ) {
   const sql = yield* SqlClient;
@@ -151,7 +173,11 @@ export const setLocation = Effect.fn("setLocation")(function* (
   yield* sql.withTransaction(
     Effect.gen(function* () {
       yield* managedEventLock(actor, sql`e.id = ${eventId}`);
-      yield* sql`update app.events set latitude = ${latitude}, longitude = ${longitude} where id = ${eventId}`;
+      yield* sql`
+      update app.events set latitude = ${latitude}, longitude = ${longitude}
+      where id = ${eventId}
+        and (address, city, borough) is not distinct from (${place.address}, ${place.city}, ${place.borough})
+    `;
     }),
   );
 });
@@ -242,11 +268,14 @@ export const moveMeeting = Effect.fn("moveMeeting")(function* (
         yield* decode(MeetingInput, input),
         event.timezone,
       );
+      // The offering's own dates, cancelled or not, or another live date of the same event.
       const [conflict] = yield* sql`
-      select 1 from app.meetings where offering_id = ${offeringId} and starts_at = ${starts_at} and id <> ${meetingId}
+      select 1 from app.meetings m join app.offerings o on o.id = m.offering_id
+      where m.starts_at = ${starts_at} and m.id <> ${meetingId}
+        and (m.offering_id = ${offeringId} or (o.event_id = ${event.id} and m.cancelled_at is null))
     `;
       if (conflict)
-        return yield* new Invalid({ message: "That offering already has a date at this time" });
+        return yield* new Invalid({ message: "This event already has a date at that time" });
       const [moved] = yield* sql`
       update app.meetings set starts_at = ${starts_at}, ends_at = ${ends_at}
       where id = ${meetingId} and cancelled_at is null returning id
