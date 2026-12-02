@@ -56,7 +56,6 @@ describe("projectListings", () => {
     expect(s!.sessionId).toBe("o1");
     expect(s!.evidence?.checkedOn).toBe("2026-11-11");
     expect(s!.evidence?.source).toBe("NYC Aging older adult centers");
-    expect(s!.isSample).toBe(false);
   });
 
   it("makes one session per occurrence inside the week and drops the rest", () => {

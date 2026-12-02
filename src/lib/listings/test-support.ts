@@ -26,7 +26,6 @@ export function listingInput(over: Record<string, unknown> = {}) {
     registrationNotes: null,
     sourceName: "Example source",
     sourceUrl: "https://example.org/class",
-    isSample: false,
     costStatus: "free",
     evidence: {
       quote: "Open mats are free.",

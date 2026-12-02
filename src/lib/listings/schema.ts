@@ -20,14 +20,6 @@ export const COST_STATUSES = [
 export const CostStatus = Schema.Literals(COST_STATUSES);
 export type CostStatus = typeof CostStatus.Type;
 
-export const COST_LABEL: Record<CostStatus, string> = {
-  free: "Free",
-  free_with_registration: "Free, registration needed",
-  free_trial_only: "Free trial only",
-  sliding_scale: "Sliding scale",
-  unverified: "Cost not confirmed",
-};
-
 const NonBlank = Schema.String.check(
   Schema.makeFilter((s: string) => s.trim() !== "" || "Must not be blank"),
 );
@@ -92,8 +84,6 @@ const ListingFields = Schema.Struct({
   // The official page for this listing, and who published it.
   sourceName: NonBlank,
   sourceUrl: HttpUrl,
-  // True for invented demo data. Its URLs are placeholders and are never shown as links.
-  isSample: Schema.Boolean,
   costStatus: CostStatus,
   // Newest quote supporting costStatus. Null only when nothing backs the claim yet.
   evidence: Schema.NullOr(Evidence),
@@ -107,12 +97,3 @@ const ListingFields = Schema.Struct({
 );
 
 export class Listing extends Schema.Class<Listing>("sk/Listing")(ListingFields) {}
-
-export interface Filters {
-  q?: string;
-  borough?: Borough;
-  discipline?: string;
-  // Unset shows only free listings. "any" shows every cost status, for counts.
-  cost?: CostStatus | "any";
-  day?: string;
-}
