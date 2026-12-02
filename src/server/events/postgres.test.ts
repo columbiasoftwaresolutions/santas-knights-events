@@ -7,12 +7,12 @@ import { SqlClient } from "effect/sql/SqlClient";
 import { expect, it } from "vitest";
 
 import { register } from "./registrations";
-import { account, bootstrap, fixture, migrations } from "./test-support";
+import { account, bootstrap, fixture, migrations, newEvent } from "./test-support";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 const runtime = (url: string) =>
   ManagedRuntime.make(
-    PgClient.layer({ url: Redacted.make(url), maxConnections: 3, prepare: false }),
+    PgClient.layer({ url: Redacted.make(url), maxConnections: 10, prepare: false }),
   );
 
 // The Effect PostgreSQL client uses the extended protocol, which parses one statement at a time.
@@ -32,7 +32,7 @@ const applyScript = (script: string) =>
   Effect.flatMap(SqlClient, (sql) => sql.batch(statements(script).map((part) => sql.unsafe(part))));
 
 it.skipIf(!postgresUrl)(
-  "admits only one of two simultaneous registrations for the last seat",
+  "never confirms more people than there are seats when a crowd signs up at once",
   async () => {
     const suffix = randomBytes(8).toString("hex");
     const dbName = `event_race_${suffix}`;
@@ -54,19 +54,16 @@ it.skipIf(!postgresUrl)(
             await db.runPromise(applyScript(roleNames(migration)));
           }
 
-          const { offering } = await db.runPromise(fixture());
-          const alice = await db.runPromise(account("alice"));
-          const bob = await db.runPromise(account("bob"));
-          const results = await Promise.all([
-            db.runPromise(register(alice, [offering.id], ["Alice"])),
-            db.runPromise(register(bob, [offering.id], ["Bob"])),
-          ]);
-          expect(
-            results
-              .flat()
-              .map((ticket) => ticket.status)
-              .sort(),
-          ).toEqual(["confirmed", "waitlisted"]);
+          const { offering } = await db.runPromise(fixture(newEvent({ capacity: 3 })));
+          const crowd = await Promise.all(
+            Array.from({ length: 30 }, (_, n) => db.runPromise(account(`person-${n}`))),
+          );
+          const tickets = await Promise.all(
+            crowd.map((person) => db.runPromise(register(person, [offering.id], ["Guest"]))),
+          );
+          const statuses = tickets.flat().map((ticket) => ticket.status);
+          expect(statuses.filter((status) => status === "confirmed")).toHaveLength(3);
+          expect(statuses.filter((status) => status === "waitlisted")).toHaveLength(27);
         } finally {
           await db.dispose();
         }
