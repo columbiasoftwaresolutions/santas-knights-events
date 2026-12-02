@@ -1,10 +1,12 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Context, Effect, Layer, Schema } from "effect";
 
+import { adminEnv, publicEnv, type SupabaseEnv } from "./supabase-env";
+
 // One service, two layers. `reader` uses the public (publishable) key and is
 // subject to RLS: it is what the directory reads with. `admin` uses the service
-// role key, bypasses RLS and only ingestion may use it. Never import this file
-// from a client component, and never log the clients or the keys.
+// role key, bypasses RLS and only ingestion and sign-up may use that key. Never import
+// this file from a client component, and never log the clients or the keys.
 
 export class ConfigError extends Schema.TaggedError<ConfigError>()("ConfigError", {
   message: Schema.String,
@@ -21,38 +23,32 @@ export class Supabase extends Context.Service<Supabase, { readonly client: Supab
   static readonly reader = Layer.effect(
     Supabase,
     Effect.gen(function* () {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
-      const key =
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
-      if (!url || !key) {
+      const env = publicEnv();
+      if (!env) {
         return yield* new ConfigError({ message: "Supabase URL or publishable key is not set." });
       }
-      return Supabase.of({ client: makeClient(url, key) });
+      return Supabase.of({ client: makeClient(env) });
     }),
   );
 
   static readonly admin = Layer.effect(
     Supabase,
     Effect.gen(function* () {
-      const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      if (!url || !key) {
+      const env = adminEnv();
+      if (!env) {
         return yield* new ConfigError({ message: "Supabase URL or service role key is not set." });
       }
-      return Supabase.of({ client: makeClient(url, key) });
+      return Supabase.of({ client: makeClient(env) });
     }),
   );
 }
 
-function makeClient(url: string, key: string): SupabaseClient {
+export function makeClient({ url, key }: SupabaseEnv): SupabaseClient {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
 export function hasReaderConfig(): boolean {
-  return Boolean(
-    (process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL) &&
-    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY),
-  );
+  return publicEnv() !== null;
 }
 
 // supabase-js reports failures in the result, not by throwing. Turn them into DbError.
