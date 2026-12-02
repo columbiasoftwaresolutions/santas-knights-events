@@ -140,6 +140,22 @@ export const updateDetails = Effect.fn("updateDetails")(function* (
   );
 });
 
+export const setLocation = Effect.fn("setLocation")(function* (
+  actor: Account,
+  eventId: string,
+  point: { latitude: number; longitude: number } | null,
+) {
+  const sql = yield* SqlClient;
+  yield* id(eventId);
+  const { latitude, longitude } = point ?? { latitude: null, longitude: null };
+  yield* sql.withTransaction(
+    Effect.gen(function* () {
+      yield* managedEventLock(actor, sql`e.id = ${eventId}`);
+      yield* sql`update app.events set latitude = ${latitude}, longitude = ${longitude} where id = ${eventId}`;
+    }),
+  );
+});
+
 export const publishEvent = Effect.fn("publishEvent")(function* (actor: Account, eventId: string) {
   const sql = yield* SqlClient;
   yield* id(eventId);

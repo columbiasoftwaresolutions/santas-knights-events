@@ -14,6 +14,7 @@ import {
   myEvents,
   publishEvent,
   setCapacity,
+  setLocation,
   updateDetails,
 } from "./manage";
 import { addMember, listMembers, myOrganizations } from "./organizers";
@@ -260,6 +261,7 @@ it("refuses every organizer operation to a nonmember", async () => {
     addMember: addMember(outsider, orgId, outsider.email),
     createEvent: createEvent(outsider, orgId, input),
     updateDetails: updateDetails(outsider, id, input.details),
+    setLocation: setLocation(outsider, id, null),
     publishEvent: publishEvent(outsider, id),
     cancelEvent: cancelEvent(outsider, id),
     cancelMeeting: cancelMeeting(outsider, meetingId),
