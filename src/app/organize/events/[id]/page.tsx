@@ -12,8 +12,9 @@ import {
 } from "@/app/organize/actions";
 import { ActionForm } from "@/components/organize/action-form";
 import { DateFields, DateListFields } from "@/components/organize/date-fields";
-import { longDate, STATUS_LABEL, timeRange } from "@/components/organize/format";
+import { longDate, STATUS_LABEL, STATUS_VARIANT, timeRange } from "@/components/organize/format";
 import { Frame } from "@/components/organize/frame";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -29,9 +30,9 @@ export const metadata: Metadata = { title: "Manage event" };
 const link = "font-semibold text-primary underline underline-offset-4";
 
 const SIGN_UP = {
-  one_time: "One time",
-  each_date: "Repeats, people choose dates",
-  course: "Course, one sign-up covers every date",
+  one_time: "One date",
+  each_date: "People pick dates",
+  course: "Course",
 };
 
 function DateRow({ event, date }: { event: EventPage; date: Meeting }) {
@@ -149,12 +150,12 @@ async function ManageEvent({ params }: PageProps<"/organize/events/[id]">) {
       <Link href="/organize" className={`text-sm ${link}`}>
         Your events
       </Link>
-      <p className="mt-6 text-sm font-semibold text-muted-foreground">
-        {STATUS_LABEL[event.status]} · {event.organizer}
-      </p>
-      <h1 className="display mt-1 text-4xl sm:text-5xl">{event.title}</h1>
+      <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="display text-4xl sm:text-5xl">{event.title}</h1>
+        <Badge variant={STATUS_VARIANT[event.status]}>{STATUS_LABEL[event.status]}</Badge>
+      </div>
       <p className="mt-3 text-muted-foreground">
-        {event.activity}. {SIGN_UP[event.booking]}.
+        {event.activity} · {SIGN_UP[event.booking]}
       </p>
       <p className="text-muted-foreground">{place}</p>
       {event.hidden && (
