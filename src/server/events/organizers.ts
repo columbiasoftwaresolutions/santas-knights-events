@@ -39,7 +39,8 @@ export const requireMember = Effect.fn("requireMember")(function* (actor: Accoun
   const [member] = yield* sql`
     select 1 from app.organization_members where org_id = ${orgId} and user_id = ${actor.id}
   `;
-  if (!member) yield* new Forbidden();
+  if (!member) return yield* new Forbidden();
+  return undefined;
 });
 
 export const listMembers = Effect.fn("listMembers")(function* (actor: Account, orgId: string) {
@@ -67,9 +68,10 @@ export const addMember = Effect.fn("addMember")(function* (
     select id from auth.users where lower(email) = lower(${address}) limit 2
   `;
   if (users.length !== 1 || !address)
-    yield* new Invalid({ message: "Use the email of an existing account" });
+    return yield* new Invalid({ message: "Use the email of an existing account" });
   yield* sql`
     insert into app.organization_members (org_id, user_id) values (${orgId}, ${users[0]!.id})
     on conflict do nothing
   `;
+  return undefined;
 });

@@ -112,17 +112,18 @@ export const cancelRegistration = Effect.fn("cancelRegistration")(function* (
       const [registration] = yield* sql<{ offering_id: string; owner: boolean | null }>`
       select offering_id, account_id = ${actor.id} as owner from app.registrations where id = ${registrationId}
     `;
-      if (!event.member && !registration!.owner) yield* new Forbidden();
+      if (!event.member && !registration!.owner) return yield* new Forbidden();
       const { offering_id: offeringId } = registration!;
       yield* offeringLocks(sql`o.id = ${offeringId}`);
       const [current] = yield* sql<{ status: Ticket["status"] }>`
       select status from app.registrations where id = ${registrationId}
     `;
-      if (current!.status === "cancelled") return;
+      if (current!.status === "cancelled") return undefined;
       const state = yield* offeringState(offeringId);
-      if (!event.member && !state.future) yield* new Closed();
+      if (!event.member && !state.future) return yield* new Closed();
       yield* cancelActive(sql`id = ${registrationId}`);
       if (current!.status === "confirmed") yield* promote(offeringId);
+      return undefined;
     }),
   );
 });
