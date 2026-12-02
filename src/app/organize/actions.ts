@@ -20,7 +20,7 @@ import {
   setLocation,
   updateDetails,
 } from "@/server/events/manage";
-import { addMember, createOrganization, myOrganizations } from "@/server/events/organizers";
+import { createOrganization, myOrganizations } from "@/server/events/organizers";
 import { geocode } from "@/server/geocode";
 
 // Reads the forms and calls the rules in src/server/events, which check who is asking and what
@@ -127,7 +127,7 @@ export async function createEventAction(_: FormState, form: FormData): Promise<F
   const { id } = created.value;
 
   const point = await geocode(details);
-  if (point) await attempt(setLocation(account, id, point));
+  if (point) await attempt(setLocation(account, id, details, point));
   return redirect(`/organize/events/${id}`);
 }
 
@@ -145,7 +145,8 @@ export async function updateDetailsAction(
 
   const { address, city, borough } = before.value;
   if (address !== details.address || city !== details.city || borough !== details.borough) {
-    await attempt(setLocation(account, eventId, await geocode(details)));
+    const point = await geocode(details);
+    if (point) await attempt(setLocation(account, eventId, details, point));
   }
   return redirect(`/organize/events/${eventId}`);
 }
@@ -194,16 +195,6 @@ export async function setCapacityAction(
 ): Promise<FormState> {
   const account = await requireAccount(`/organize/events/${eventId}`);
   return settle(await attempt(setCapacity(account, offeringId, readCapacity(form))));
-}
-
-export async function addMemberAction(
-  eventId: string,
-  orgId: string,
-  _: FormState,
-  form: FormData,
-): Promise<FormState> {
-  const account = await requireAccount(`/organize/events/${eventId}`);
-  return settle(await attempt(addMember(account, orgId, text(form, "email"))));
 }
 
 // `returnTo` is the page the button is on: the door, or a scanned ticket.

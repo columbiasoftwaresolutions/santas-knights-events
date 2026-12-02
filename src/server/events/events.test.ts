@@ -208,6 +208,44 @@ it("preserves local time across daylight saving and refuses a nonexistent time",
   expect(rows.map(({ starts }) => starts)).toEqual(["14:00", "13:00"]);
 });
 
+it("gives a repeating event one live date per start time", async () => {
+  const first = date("2031-05-05");
+  const second = date("2031-05-12");
+  const { owner, id } = await run(fixture(newEvent({ booking: "each_date", meetings: [first] })));
+  for (const dates of [[first], [second, second]]) {
+    await expect(run(addDates(owner, id, dates))).rejects.toMatchObject({ _tag: "Invalid" });
+  }
+  await run(addDates(owner, id, [second]));
+  const later = (await run(manageEvent(owner, id))).offerings.find(
+    (offering) => offering.meetings[0]?.day === second.day,
+  )!;
+  await expect(run(moveMeeting(owner, later.meetings[0]!.id, first))).rejects.toMatchObject({
+    _tag: "Invalid",
+  });
+  expect((await run(manageEvent(owner, id))).offerings).toHaveLength(2);
+});
+
+it("keeps a map point only for the address it was found for", async () => {
+  const before = { ...newEvent().details, address: "1 Old Street" };
+  const after = { ...before, address: "2 New Street" };
+  const point = { latitude: 40.8, longitude: -73.9 };
+  const { owner, id } = await run(fixture(newEvent({ details: before })));
+  await run(setLocation(owner, id, before, point));
+  await run(updateDetails(owner, id, after));
+  const stored = async () =>
+    (
+      await db.query<{ latitude: number | null }>("select latitude from app.events where id = $1", [
+        id,
+      ])
+    ).rows[0]!.latitude;
+  expect(await stored()).toBeNull();
+  // A lookup for the old address that finishes late changes nothing.
+  await run(setLocation(owner, id, before, point));
+  expect(await stored()).toBeNull();
+  await run(setLocation(owner, id, after, point));
+  expect(await stored()).toBe(point.latitude);
+});
+
 it("lists a week of live dates, without hidden events or cancelled dates", async () => {
   // Leave a day of margin on either side of the New York window for midnight rollover.
   const {
@@ -261,7 +299,7 @@ it("refuses every organizer operation to a nonmember", async () => {
     addMember: addMember(outsider, orgId, outsider.email),
     createEvent: createEvent(outsider, orgId, input),
     updateDetails: updateDetails(outsider, id, input.details),
-    setLocation: setLocation(outsider, id, null),
+    setLocation: setLocation(outsider, id, input.details, null),
     publishEvent: publishEvent(outsider, id),
     cancelEvent: cancelEvent(outsider, id),
     cancelMeeting: cancelMeeting(outsider, meetingId),

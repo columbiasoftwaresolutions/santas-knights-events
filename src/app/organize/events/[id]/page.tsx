@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import {
   addDatesAction,
-  addMemberAction,
   cancelDateAction,
   cancelEventAction,
   moveDateAction,
@@ -16,7 +15,7 @@ import { DateFields, DateListFields } from "@/components/organize/date-fields";
 import { longDate, STATUS_LABEL, timeRange } from "@/components/organize/format";
 import { Frame } from "@/components/organize/frame";
 import { buttonVariants } from "@/components/ui/button";
-import { Field, FieldDescription } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EventPage, Meeting, Offering } from "@/lib/events/schema";
@@ -225,33 +224,11 @@ async function ManageEvent({ params }: PageProps<"/organize/events/[id]">) {
             </li>
           ))}
         </ul>
-        <div className="mt-4">
-          <ActionForm
-            action={addMemberAction.bind(null, id, event.organizationId)}
-            submit="Add to team"
-            variant="outline"
-            row
-          >
-            <div>
-              <Field>
-                <Label htmlFor="member-email">Email of an account</Label>
-                <Input
-                  id="member-email"
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="off"
-                  aria-describedby="member-help"
-                />
-              </Field>
-            </div>
-          </ActionForm>
-          <div className="mt-2">
-            <FieldDescription id="member-help">
-              They can manage every event by {event.organizer}.
-            </FieldDescription>
-          </div>
-        </div>
+        {/* Email addresses are not verified yet, so anyone could register a teammate's address
+            first and be handed this roster. Adding people waits for verification. */}
+        <p className="mt-4 text-sm text-muted-foreground">
+          Adding teammates opens once email addresses are verified.
+        </p>
       </section>
 
       {event.status !== "cancelled" && (
