@@ -12,6 +12,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Run `pnpm check` before you finish. It runs oxlint (including the `@shadcn/lint` design-system rules), the format check, the type-check, Effect diagnostics and the tests. Fix every error.
 - Style with theme tokens and the components in `src/components/ui`. Do not restyle a component through `className`, use raw colors such as `bg-pink-500`, or use arbitrary values such as `p-[13px]`. If the design needs something new, add a variant or a named `@utility` in `src/app/globals.css` instead.
+- SQL lives only in `src/server/events` and `src/server/db.ts` (lint enforces it). Every function there takes the signed-in
+  account and checks it. Add an organizer function to the outsider test in `events.test.ts`.
+- Migrations only add, and must work with the app version already deployed. Never edit an applied one.
 - Commit in small pieces, one logical change each.
 
 ## Tests

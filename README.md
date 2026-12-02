@@ -1,56 +1,73 @@
-# Free martial arts in NYC
+# Free fitness events in New York City
 
-Prototype directory of free martial arts classes, open mats and events in New York City.
-Each listing carries a cost status and the quoted source text that backs it up.
+One place to find, join and organize free fitness events. Anyone can organize an event and anyone can RSVP.
+Events found elsewhere (NYC Parks, Santa's Knights) appear beside them and link out to their source.
 
-Stack: Next.js, shadcn/ui, Effect (server and data layer), Supabase, Vercel. One app, pnpm.
+Stack: Next.js, shadcn/ui, Effect (server and data layer), Supabase (Postgres and Auth), Vercel. One app, pnpm.
 
 ```bash
 pnpm install
-pnpm dev     # http://localhost:3000
-pnpm build
+cp .env.example .env.local   # then fill it in
+pnpm dev                     # http://localhost:3000
 ```
 
 ## Where things are
 
-- `src/server/listing-repo.ts`: the `ListingRepo` Effect service, with Supabase and explicit demo layers.
-- `src/lib/listings/`: domain schema (Effect Schema), URL filter parsing and the invented sample data.
-- `src/app/globals.css`: the shadcn theme tokens (paper, brick red, gold, green; 2px radius).
-- `docs/` and `supabase/`: spec, source registry, schema, recovered review and [next steps](docs/next-steps.md).
+- `src/server/events/`: the rules for events, seats, the waitlist, tickets and check-in. The only SQL, with `src/server/db.ts`. Every function checks who is asking.
+- `src/server/auth.ts`: `currentAccount()`, the one place that says who is signed in (Supabase Auth behind it).
+- `src/server/external-feed.ts` and `src/server/ingest/`: events found elsewhere.
+- `src/lib/events/schema.ts`: input rules and the types the pages read.
+- `supabase/migrations/`: the database. Organizer data lives in the private `app` schema, which the public API cannot reach.
+- `src/app/globals.css`: the theme tokens (paper, brick red, gold, green; 2px radius).
 
-The deployed directory reads real source listings from Supabase. Local demo mode uses invented data and labels it clearly. Every real listing links to its official page, and to a registration page when there is one (`src/lib/listings/links.ts`). Source URLs are untrusted, so only `http(s)` links without credentials are accepted (`src/lib/listings/url.ts`).
+How people sign up is called `booking`: `one_time`, `each_date` (people choose dates) or `course` (one sign-up covers
+every date). Seats belong to an offering and are given out only while its row is locked.
 
 ## Data and deployment
 
-The directory reads Supabase with the public key. Listings arrive through `/api/cron/ingest?source=<slug>`, which
-needs `Authorization: Bearer $CRON_SECRET` and writes with the service role key through the `ingest_listing` function.
-Vercel Cron (`vercel.json`) runs each source on its own schedule:
+Events found elsewhere arrive through `/api/cron/ingest?source=<slug>`, which needs `Authorization: Bearer $CRON_SECRET`
+and writes with the service role key through the `ingest_listing` function. Vercel Cron (`vercel.json`) runs each source:
 
 | Source (`slug`)     | What it reads                                         | Runs    | Free status it can give                                    |
 | ------------------- | ----------------------------------------------------- | ------- | ---------------------------------------------------------- |
 | `curated`           | Reviewed listings in `ingest/sources/curated.ts`      | daily   | From a quote re-checked on the live page each run          |
-| `parks-events`      | NYC Parks events via NYC Open Data (`w3wp-dpdi`)      | daily   | Only from an event sentence that says free                 |
+| `parks-events`      | NYC Parks fitness events via NYC Open Data            | daily   | From the event's own words, or the Shape Up NYC policy     |
 | `nyc-aging-oac`     | NYC Aging older adult center activities (`fzy4-e84j`) | Mondays | Unverified; free membership does not prove free activities |
 | `parks-rec-centers` | Parks recreation-center schedule pages                | Mondays | Never. Parks says martial arts may carry fees              |
 
-A deployed app never shows invented data. If Supabase is empty the page says so, and if it is unreachable an error
-page shows. `LISTINGS_SOURCE=sample`, or running locally without Supabase settings, uses the demo data.
+A found event is shown only when its source says it is free, and the card shows those words.
+Accounts are created without confirming the email address, because the project cannot send email yet.
 See `docs/source-strategy.md` for why these sources, and `.env.example` for the settings.
+
+### Changing the database
+
+Migrations only add; nothing edits an applied one. A new migration must work with the version of the app that is already
+deployed, because rolling back a deployment does not roll back the database.
 
 ## Code quality
 
-| Command             | What it does                                              |
-| ------------------- | --------------------------------------------------------- |
-| `pnpm lint`         | oxlint (correctness errors, suspicious and perf warnings) |
-| `pnpm format`       | oxfmt, which also sorts imports and Tailwind classes      |
-| `pnpm typecheck`    | `next typegen` then `tsc --noEmit`                        |
-| `pnpm effect:check` | Effect language-service diagnostics                       |
-| `pnpm test`         | Vitest                                                    |
-| `pnpm check`        | all of the above. CI runs them too, then `pnpm build`     |
+| Command             | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
+| `pnpm lint`         | oxlint with types; warnings fail                      |
+| `pnpm format`       | oxfmt, which also sorts imports and Tailwind classes  |
+| `pnpm typecheck`    | `next typegen` then `tsc --noEmit`                    |
+| `pnpm effect:check` | Effect language-service diagnostics                   |
+| `pnpm test`         | Vitest                                                |
+| `pnpm check`        | all of the above. CI runs them too, then `pnpm build` |
 
 A pre-commit hook runs oxlint and oxfmt on staged files, and a pre-push hook runs the type-check and tests.
 `src/components/ui` holds shadcn components and is skipped by lint and format. Some of them carry this project's design choices (for example the button and input defaults), so check the diff before regenerating one.
 Lint also runs `@shadcn/lint` design-system rules, and `react/jsx-no-target-blank` for outbound links.
 In VS Code, accept the prompt to use the workspace TypeScript so the Effect plugin loads.
 
-See [next steps and caveats](docs/next-steps.md) for review status, operational limits and deferred scope.
+The seat race needs real concurrent connections: set `TEST_POSTGRES_URL` to run it. CI does.
+
+## Contributors
+
+Based on the commits in this repository:
+
+- **Qian Yun Zhang**: the first repository, the demo front end, and the Luma-style events page with its map that this one is built on.
+- **edwardsutton2005**: merged the directory prototype into `main`.
+- **jeetsh4h**: the directory prototype, ingestion, and the event platform.
+
+[Older notes](docs/next-steps.md) describe the martial-arts directory this grew out of.
