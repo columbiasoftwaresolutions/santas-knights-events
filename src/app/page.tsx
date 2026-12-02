@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -8,7 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
 import { EventMap } from "@/components/event-map";
 import { FilterColumn, type Facet } from "@/components/filter-column";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WeekStrip } from "@/components/week-strip";
 import { addDays, longDay, nyToday } from "@/lib/dates";
@@ -136,13 +135,7 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-16">
         <div className="grid events-grid gap-10">
           <section id="results" aria-label="Events" tabIndex={-1} className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-heading text-2xl font-bold">Events</h2>
-              <Link href="/submit" className={buttonVariants({ variant: "outline", size: "lg" })}>
-                <PlusIcon aria-hidden="true" />
-                Submit event
-              </Link>
-            </div>
+            <h2 className="font-heading text-2xl font-bold">Events</h2>
 
             <div className="mt-4">
               <WeekStrip listings={forWeek} filters={filters} />
