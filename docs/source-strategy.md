@@ -4,7 +4,7 @@ Where listings come from, what each source may claim, what it costs, and what to
 
 ## Bottom line
 
-- **Automation covers little of martial arts by itself.** Today the Parks feed has no martial arts event, and only about nine Parks recreation centers and one older-adult center run relevant classes. A winter directory is 4 to 8 honest listings plus whatever Santa's Knights confirms. Do not pad it.
+- **The Parks feed covers several kinds of fitness.** The December 2, 2026 read-only scan found 616 rows, 292 active fitness matches, and 189 evidence-backed free sessions. Of those, 85 fell on December 2–8 in New York. The scan found no martial arts, boxing, tai chi or cycling sessions.
 - **Most of the value is in a short, well-evidenced list.** The hard part is proving "free" for each listing. Cost is not the constraint: the deterministic sources are $0, and the AI pipeline estimates $1 to $11 a month (see Cost).
 - **Santa's Knights' own classes are the best listings we can get,** but their schedule is not readable from the website. The team has to supply it.
 
@@ -12,7 +12,7 @@ Where listings come from, what each source may claim, what it costs, and what to
 
 | # | Source | Method | What it gives | Cost status it can support | Effort |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Parks events**, via NYC Open Data mirror `w3wp-dpdi` | Open Data JSON, daily | Dated events with location and registration text | `free` only from an event-specific quote in the description. Otherwise `unverified` | S |
+| 1 | **Parks events**, via NYC Open Data mirror `w3wp-dpdi` | Open Data JSON, daily | Dated fitness events with location and registration text, classified by title | Explicit participation wording in the event's description or registration text. For rows Parks explicitly tags as Shape Up NYC, a verified NYC311 policy quote also applies. | S |
 | 2 | **NYC Aging older-adult center activities**, `fzy4-e84j` | Open Data JSON, weekly | 31 tai chi rows today (30 at Grand Street Settlement, 1 in Queens), 22 upcoming | `unverified`: the shared policy proves free membership, not free activity participation. Require activity-specific evidence before upgrading | S |
 | 3 | **Parks recreation-center schedules**, `/facilities/recreationcenters/<code>/schedule` | Polite HTML scan, weekly, 37 pages | About 9 centers with martial arts or boxing, e.g. Karate at Pelham Fritz and Youth Boxing at Jackie Robinson, both in Harlem | Default `unverified`. Parks says martial arts "may require additional session fees". Upgrade only if the class's own text says no fee | M |
 | 4 | **Curated listings** (Santa's Knights, Henry Street Jacob Riis Cornerstone, Cops & Kids, Harlem Hospital Shape Up) | A reviewed data file, refreshed by a person | The real winter inventory | From a quote captured per listing | S |
@@ -25,6 +25,9 @@ Also usable as leads, not sources: Parks historical events (`fudw-fgrp`, 2013 to
 
 **Not usable, with the reason:**
 - Parks `/xml/` feed: the site's `robots.txt` disallows it for all agents. Use the Open Data mirror.
+- The separate Shape Up NYC calendar still returns HTTP 403. Its classes already appear in the Open Data feed. The [NYC311 Fitness Program article](https://portal.311.nyc.gov/article/?kanumber=KA-02732) is readable and explicitly covers free participation in Shape Up NYC classes. The adapter verifies the quote each scan and requires the exact Parks program tag, a registration link and no conflicting cost wording. The mirror has neither a cost flag nor a cost-description field.
+- NYRR Open Run already appears in the Parks mirror with dated sessions and direct free participation wording. NYRR's own robots request redirected to a waiting room, so its site is excluded from automated collection.
+- [City Parks Foundation Seniors Fitness](https://cityparksfoundation.org/seniors-fitness/) and [Bryant Park Tai Chi](https://bryantpark.org/activities/tai-chi) publish seasonal schedules. Their posted 2026 seasons have ended.
 - Library calendars (Brooklyn, Queens, NYPL), Bryant Park exports, USA Fencing's club list, findhelp: blocked, disallowed or not scrapable (details in `docs/sources.md`).
 - Meetup API: needs a paid Pro plan.
 - Eventbrite: no usable search API. City pages are parseable but noisy and its terms are unread, so keep it off.
@@ -32,7 +35,7 @@ Also usable as leads, not sources: Parks historical events (`fudw-fgrp`, 2013 to
 
 ## Rules for calling something free
 
-1. **A quote or it's `unverified`.** The quote must appear verbatim in the fetched page, and it must apply to that class, not to the organization.
+1. **A quote or it's `unverified`.** The quote must appear in the fetched source text and apply to participation in the specific class. A program policy can qualify when the event source explicitly identifies the class as part of that program.
 2. **A price of 0 in structured data is not evidence.** One studio's events plugin marks every class, paid ones included, with `price: "0"`.
 3. **"Little to no cost" is not free.** The Peter Westbrook Foundation says it, but its registration page charges $200 a season.
 4. **Membership is not class access.** Parks recreation-center membership is free for under-18s, but martial arts sessions can carry fees. A Brooklyn library tai chi event did not say free either.
@@ -52,7 +55,7 @@ With a hard monthly spend cap reserved in Postgres before each paid call. Propos
 
 ## Build order
 
-1. **Parks adapter on the Open Data mirror** (S). Dedupe on `guid`, store the event link and registration link, map to `ingest_listing`. Expect zero martial arts matches now, so this proves the pipeline end to end.
+1. **Parks adapter on the Open Data mirror** (S). Dedupe on `guid`, store the event link and registration link, and map to `ingest_listing`. An explicit cancellation hides the listing. The existing read projects seven New York dates and separates free undated programs for the homepage. The active-listing query is capped before projection and old dated rows can stay active. A server-side date window or active-row retention policy is needed before historical rows crowd current events out of that query.
 2. **NYC Aging adapter** (S). The first source with current martial arts-adjacent rows.
 3. **Curated listings file** (S). A reviewed file in the repo, one entry per listing with its quote, URL and capture date, loaded through the same ingest path. This needs no admin screen and no auth, and each change is a reviewable commit. This is my suggestion, not from the reports.
 4. **Parks recreation-center scan** (M). Default `unverified`. Use word boundaries in keyword matching, because `MMA` matched "Filmmaking".
@@ -94,5 +97,5 @@ Permissions and partners
 
 - **Capture quotes again before storing them.** Several quotes in the community report came through a summarizing fetch tool and are marked "excerpt". Re-capture each one verbatim from the live page before it becomes evidence.
 - **Not covered:** Boys & Girls Clubs, YMCAs, Educational Alliance, Grand Street Settlement, CUNY and other universities, houses of worship, wushu groups, Mindbody, Momence and similar booking widgets, and what recreation-center registration pages charge. These are gaps, not negative findings.
-- **Seasonal.** Outdoor and Parks series have ended for the year. Don't show reopen dates for 2027 until someone verifies them.
-- **Counts change.** The row counts above are from 2026-11-11.
+- **Seasonal.** Use verified dates when a seasonal series resumes.
+- **Counts change.** The Parks scan is from December 2, 2026. Other source counts are from the November 11 research.
