@@ -43,4 +43,25 @@ function FieldError({ className, children, ...props }: React.ComponentProps<"p">
   )
 }
 
-export { Field, FieldDescription, FieldError }
+// Related fields under one short heading, set off from the section before it:
+//
+//   <FieldSet legend="Place">…fields…</FieldSet>
+function FieldSet({
+  legend,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"fieldset"> & { legend: React.ReactNode }) {
+  return (
+    <fieldset
+      data-slot="field-set"
+      className={cn("flex flex-col gap-5 border-t border-rule pt-6 first:border-t-0 first:pt-0", className)}
+      {...props}
+    >
+      <legend className="float-left mb-1 w-full font-heading text-lg font-bold">{legend}</legend>
+      {children}
+    </fieldset>
+  )
+}
+
+export { Field, FieldDescription, FieldError, FieldSet }

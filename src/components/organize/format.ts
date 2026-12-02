@@ -15,3 +15,10 @@ export function timeRange({ startTime, endTime }: Pick<MeetingInput, "startTime"
   const end = clock12(endTime);
   return `${start.clock} ${start.meridiem} to ${end.clock} ${end.meridiem}`;
 }
+
+// Draft is quiet, published is green, cancelled is red.
+export const STATUS_VARIANT = {
+  draft: "default",
+  published: "success",
+  cancelled: "destructive",
+} as const satisfies Record<EventStatus, "default" | "success" | "destructive">;
