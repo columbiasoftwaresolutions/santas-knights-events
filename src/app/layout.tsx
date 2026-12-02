@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Archivo, Hanken_Grotesk } from "next/font/google";
 import Link from "next/link";
+import { Suspense } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { currentAccount } from "@/server/auth";
+import { signOut } from "@/server/auth-actions";
 
 import "./globals.css";
 
@@ -23,12 +26,26 @@ export const metadata: Metadata = {
     "Free martial arts classes, open mats and events across New York City, with the source text that says each one is free.",
 };
 
+async function SessionButton() {
+  return (await currentAccount()) ? (
+    <form action={signOut}>
+      <Button type="submit" size="lg">
+        Sign out
+      </Button>
+    </form>
+  ) : (
+    <Link href="/sign-in" className={buttonVariants({ size: "lg" })}>
+      Sign in
+    </Link>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${archivo.variable} ${hanken.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <header className="bg-cover text-cover-foreground">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4">
             <Link href="/" className="wordmark text-base sm:text-lg">
               Santa&rsquo;s Knights
             </Link>
@@ -36,9 +53,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/" className="hover:text-amber">
                 Events
               </Link>
-              <Link href="/submit" className={buttonVariants({ size: "lg" })}>
-                Submit event
+              <Link href="/tickets" className="hover:text-amber">
+                My tickets
               </Link>
+              <Link href="/organize" className="hover:text-amber">
+                Organize
+              </Link>
+              {/* The session is only known per request. The placeholder keeps the links in place. */}
+              <Suspense fallback={<span className="h-9 w-20" />}>
+                <SessionButton />
+              </Suspense>
             </nav>
           </div>
         </header>
