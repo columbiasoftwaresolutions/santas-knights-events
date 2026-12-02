@@ -1,10 +1,7 @@
-# Feature checklist
+# Checklist
 
-Updated 2026-12-02. What the site does today and what is left, measured against event sites people
-already know (Luma, Partiful, ClassPass). Tick an item when it ships to production. Each section is
-roughly in the order to build it; "Needs" names what must exist first.
-
-Live: https://santas-knights-events-nine.vercel.app
+Free fitness events in New York City: a directory anyone can browse, and sign-ups and check-in for
+the groups that run them. Tick an item when it is live. "Needs" names what has to come first.
 
 ## Screens
 
@@ -20,24 +17,32 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 - [x] Email and password sign-up and sign-in
 - [ ] Email confirmation on sign-up. Needs: email sending
 - [ ] Password reset. Needs: email sending
-- [ ] Deal with accounts made before confirmation existed: verify or delete them. Must happen before
-      any of the sign-in methods below, or someone who registered a stranger's address keeps access
-      after the owner arrives (see the note in `src/server/auth-actions.ts`)
+- [ ] Verify or delete the accounts made before confirmation existed. Must happen before any sign-in
+      method below, or someone who registered a stranger's address keeps access after the owner
+      arrives (see the note in `src/server/auth-actions.ts`)
 - [ ] Sign in with Google. Free through Supabase; needs a Google Cloud OAuth client
-- [ ] Sign in with Apple. Needs an Apple Developer account (paid, yearly) and a Services ID
+- [ ] Sign in with Apple. Needs an Apple Developer account (paid, yearly)
 - [ ] Sign in with an email link. Needs: email sending
-- [ ] Phone sign-in. Needs an SMS provider (paid per message)
 - [ ] Profile: name, change email, delete account
 
 ## Messages
 
-- [ ] Email sending (Supabase SMTP with a provider such as Resend). Needs approval for a new service.
-      Unblocks most of this list
+- [ ] Email sending (Supabase SMTP with a provider such as Resend). Needs approval for a new service
 - [ ] Sign-up confirmation with the ticket link
 - [ ] Reminder before each date
 - [ ] Notice when someone moves off the waitlist
-- [ ] Notice when a date or the whole event is cancelled or moved
+- [ ] Notice when a date or the whole event is cancelled or moved, including same-day weather calls
 - [ ] Organizer message to everyone signed up for an event or a date
+
+## Trust and safety
+
+Anyone can create and publish an event today, and many classes are for teens and older adults.
+
+- [ ] Approve a new host before their first event shows publicly
+- [ ] Waiver and emergency contact at sign-up, with parent or guardian consent for minors
+- [ ] Enforce an age range when an event sets one
+- [ ] "Report a problem" on every listing: not free, ended, wrong place
+- [ ] Admin page to hide or restore a listing, event or host
 
 ## Finding events
 
@@ -46,18 +51,18 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 - [x] Filters: search, borough, activity, day
 - [x] Map, with a per-borough count for listings without an exact place
 - [x] Imported listings show the source's own words on why they are free
-- [ ] Age filter
+- [ ] Age filter (kids, teens, adults, older adults)
 - [ ] Time-of-day filter
-- [ ] Near me (distance from the visitor)
+- [ ] Near me
+- [ ] Accessibility details: step-free access, women-only, beginner-friendly
 - [ ] Pages for imported listings (cards link out to the source today)
+- [ ] Spanish and Chinese, then other languages common in the city
 - [ ] Save an event
-- [ ] Follow a host and see their new events
-- [ ] Reviews or ratings
 
 ## Event page and signing up
 
 - [x] Event page: title, host, activity, dates, location with directions, about, ages, what to bring
-- [x] RSVP, with several names on one sign-up (like plus-ones)
+- [x] RSVP, with several names on one sign-up (a parent signing up kids)
 - [x] Spot limits
 - [x] Waitlist with automatic promotion
 - [x] Repeating events: people pick dates, or one sign-up for a whole course
@@ -66,14 +71,8 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 - [ ] Share button
 - [ ] Link preview image for shared links (the title already shows)
 - [ ] Cover image upload (Supabase Storage)
-- [ ] Waiver or custom questions at sign-up
 - [ ] Show how many are going
-- [ ] Organizer approves each sign-up
-- [ ] "Maybe" and "can't go" replies
-- [ ] Guest list, comments, photos, polls
-- [ ] Cancellation cutoff before a date
 - [ ] Missing events answer 404, not 200 (the page already says "not found")
-- [ ] Payments. Out of scope: every event is free
 
 ## Tickets and the door
 
@@ -83,7 +82,7 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 - [x] Check-in by scanning a ticket with a phone camera
 - [x] Walk-ins
 - [x] Roster download (CSV)
-- [ ] Apple Wallet and Google Wallet passes
+- [ ] Release no-show spots to the waitlist once a date starts
 
 ## Organizer tools
 
@@ -95,9 +94,8 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 - [x] Your events, with status and going and waiting counts
 - [ ] Add teammates (switched off). Needs: email confirmation
 - [ ] Copy an event
-- [ ] Page views and sign-up rate
-- [ ] Attendance history across dates and events
-- [ ] Embed events on another site (the Santa's Knights Wix site)
+- [ ] Attendance report across dates and events, for funders and grant reports
+- [ ] Embed events on the Santa's Knights Wix site
 
 ## Imported data
 
@@ -116,6 +114,18 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 - [x] Import endpoint refuses calls without the secret
 - [ ] Pull request into `main`, so GitHub's checks run on this work
 - [ ] Someone owns failed imports and hides listings that ended
-- [ ] Admin page: import runs, hide or restore a listing or event
 - [ ] Rewrite `docs/next-steps.md` (last updated 2026-11-11; predates the organizer side)
-- [ ] Translations
+
+## Left out on purpose
+
+Common on Luma, Partiful and ClassPass, but not a fit here.
+
+- Payments and paid tickets: every event is free.
+- Credits, late-cancel fees and cancellation cutoffs: nothing to charge. No-shows are handled by
+  releasing spots instead.
+- Ratings and reviews: hard to moderate, and they would mostly rate volunteers.
+- Public guest lists, comments, photos and polls: attendees include minors.
+- "Maybe" and "can't go" replies: a spot is either held or free.
+- Approving each sign-up: classes are open to anyone; hosts are vetted instead.
+- Phone sign-in and Wallet passes: paid per message or per certificate, for little gain over email
+  and the ticket page.
