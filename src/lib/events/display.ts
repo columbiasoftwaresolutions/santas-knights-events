@@ -22,3 +22,9 @@ export function availability({
   if (left <= 0) return "Full: join the waitlist";
   return left === 1 ? "1 spot left" : `${left} spots left`;
 }
+
+// Says which clock the times use, in words a visitor reads.
+export function timesAre(timezone: string): string {
+  const zone = timezone === "America/New_York" ? "New York time" : timezone.replaceAll("_", " ");
+  return `All times are ${zone}.`;
+}

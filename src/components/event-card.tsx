@@ -1,4 +1,4 @@
-import { MapPinIcon, UsersIcon } from "lucide-react";
+import { ChevronDownIcon, MapPinIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 
 import type { DirectoryEvent } from "@/lib/events/directory";
@@ -31,13 +31,19 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
             {event.title}
           </Link>
         ) : (
-          event.title
+          <OutboundLink
+            href={event.url}
+            className="no-underline hover:text-primary hover:underline"
+          >
+            {event.title}
+          </OutboundLink>
         )}
       </h4>
       <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
         <MapPinIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         {where || "Location not listed"}
       </p>
+
       {event.ages && (
         <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
           <UsersIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -54,26 +60,39 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
           {event.day === null && event.scheduleText && (
             <p className="mt-3 text-sm">{event.scheduleText}</p>
           )}
-          <blockquote className="mt-3 border-l-2 border-primary pl-3 text-sm text-foreground/85">
-            &ldquo;{event.quote}&rdquo;{" "}
-            <OutboundLink href={event.quoteUrl} className="text-xs text-muted-foreground">
-              Why this is free
-            </OutboundLink>
-          </blockquote>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-            {event.registrationUrl && (
+          {/* Many listings rest on the same long policy sentence, so the card shows its start and
+              opens to the full words and their source. */}
+          <details className="group mt-3 text-sm">
+            <summary className="flex cursor-pointer items-baseline gap-2 marker:content-none">
+              <span className="font-semibold text-primary">Free</span>
+              <span className="min-w-0 truncate text-muted-foreground group-open:hidden">
+                &ldquo;{event.quote}&rdquo;
+              </span>
+              <span className="hidden text-muted-foreground group-open:inline">
+                in the source&rsquo;s words
+              </span>
+              <ChevronDownIcon
+                className="ml-auto size-4 shrink-0 self-center text-muted-foreground group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <blockquote className="mt-2 border-l-2 border-primary pl-3 text-foreground/85">
+              &ldquo;{event.quote}&rdquo;{" "}
+              <OutboundLink href={event.quoteUrl} className="text-xs text-muted-foreground">
+                Source
+              </OutboundLink>
+            </blockquote>
+          </details>
+          {event.registrationUrl && (
+            <div className="mt-4">
               <OutboundLink
                 href={event.registrationUrl}
                 className={buttonVariants() + " no-underline"}
               >
                 Register <span className="sr-only">for {event.title}</span>
               </OutboundLink>
-            )}
-            <OutboundLink href={event.url} className="font-semibold text-primary">
-              From {event.organizer}
-              <span className="sr-only"> · {event.title}</span>
-            </OutboundLink>
-          </div>
+            </div>
+          )}
         </>
       )}
     </li>

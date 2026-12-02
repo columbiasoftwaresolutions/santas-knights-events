@@ -3,9 +3,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
+import { OutboundLink } from "@/components/outbound-link";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { longDay } from "@/lib/dates";
-import { availability, timeRange } from "@/lib/events/display";
+import { availability, timeRange, timesAre } from "@/lib/events/display";
 import { currentAccount } from "@/server/auth";
 import { load } from "@/server/db";
 import { eventBySlug } from "@/server/events/public";
@@ -47,13 +49,16 @@ async function Event({ params }: { params: PageProps<"/e/[slug]">["params"] }) {
   const [event, account] = await Promise.all([getEvent(slug), currentAccount()]);
   const openOfferings = event.offerings.filter((offering) => offering.open);
   const cancelled = event.status === "cancelled";
+  const place = [event.address, event.borough, event.city].filter(Boolean).join(", ");
 
   return (
     <>
       <header className="space-y-3">
-        <p className="text-sm font-semibold text-muted-foreground">{event.activity}</p>
         <h1 className="display text-4xl sm:text-6xl">{event.title}</h1>
-        <p>Hosted by {event.organizer}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Badge>{event.activity}</Badge>
+          <p>Hosted by {event.organizer}</p>
+        </div>
         {cancelled && (
           <p className="font-semibold text-destructive">This event has been cancelled.</p>
         )}
@@ -61,7 +66,7 @@ async function Event({ params }: { params: PageProps<"/e/[slug]">["params"] }) {
 
       <section className="space-y-3 border-t-2 border-ink pt-5">
         <h2 className="font-heading text-xl font-bold">Dates</h2>
-        <p className="text-sm text-muted-foreground">{event.timezone.replaceAll("_", " ")}</p>
+        <p className="text-sm text-muted-foreground">{timesAre(event.timezone)}</p>
         <ul className="divide-y divide-rule">
           {event.offerings.flatMap((offering) =>
             offering.meetings.map((meeting) => (
@@ -81,29 +86,8 @@ async function Event({ params }: { params: PageProps<"/e/[slug]">["params"] }) {
         </ul>
       </section>
 
-      <section className="space-y-2 border-t border-rule pt-5">
-        <h2 className="font-heading text-xl font-bold">Location</h2>
-        <p className="font-semibold">{event.venue}</p>
-        <p>{[event.address, event.borough, event.city].filter(Boolean).join(", ")}</p>
-      </section>
-
-      <section className="space-y-3 border-t border-rule pt-5">
-        <h2 className="font-heading text-xl font-bold">About this event</h2>
-        {event.description && <p className="whitespace-pre-wrap">{event.description}</p>}
-        {event.ages && (
-          <p>
-            <strong>Ages</strong> · {event.ages}
-          </p>
-        )}
-        {event.whatToBring && (
-          <p>
-            <strong>What to bring</strong> · {event.whatToBring}
-          </p>
-        )}
-      </section>
-
       {!cancelled && (
-        <section className="space-y-3 border-t-2 border-ink pt-5">
+        <section id="rsvp" className="space-y-3 border-t border-rule pt-5">
           <h2 className="font-heading text-xl font-bold">RSVP</h2>
           {openOfferings.length === 0 ? (
             <p>Registration is closed.</p>
@@ -126,6 +110,34 @@ async function Event({ params }: { params: PageProps<"/e/[slug]">["params"] }) {
           )}
         </section>
       )}
+      <section className="space-y-2 border-t border-rule pt-5">
+        <h2 className="font-heading text-xl font-bold">Location</h2>
+        <p className="font-semibold">{event.venue}</p>
+        {place && <p>{place}</p>}
+        <OutboundLink
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+            [event.venue, place, "NY"].filter(Boolean).join(", "),
+          )}`}
+          className="text-sm font-semibold text-primary"
+        >
+          Directions
+        </OutboundLink>
+      </section>
+
+      <section className="space-y-3 border-t border-rule pt-5">
+        <h2 className="font-heading text-xl font-bold">About this event</h2>
+        {event.description && <p className="whitespace-pre-wrap">{event.description}</p>}
+        {event.ages && (
+          <p>
+            <strong>Ages</strong> · {event.ages}
+          </p>
+        )}
+        {event.whatToBring && (
+          <p>
+            <strong>What to bring</strong> · {event.whatToBring}
+          </p>
+        )}
+      </section>
     </>
   );
 }
