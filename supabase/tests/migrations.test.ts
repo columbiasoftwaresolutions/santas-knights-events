@@ -48,7 +48,7 @@ async function ingest(
     "select public.ingest_listing($1::jsonb, $2::jsonb, $3::jsonb) as id",
     [JSON.stringify(payload), JSON.stringify(occurrences), JSON.stringify(quotes)],
   );
-  return result.rows[0].id;
+  return result.rows[0]!.id;
 }
 async function transaction(work: () => Promise<unknown>) {
   await db.exec("begin");
@@ -77,7 +77,7 @@ async function counts() {
       (select count(*)::int from public.listing_occurrences) as occurrences,
       (select count(*)::int from public.listing_evidence) as evidence
   `);
-  return rows[0];
+  return rows[0]!;
 }
 async function timestamps() {
   const { rows } = await db.query<{
@@ -85,7 +85,7 @@ async function timestamps() {
     last_seen_at: Date;
     last_verified_at: Date;
   }>("select first_seen_at, last_seen_at, last_verified_at from public.listings");
-  return rows[0];
+  return rows[0]!;
 }
 async function insertListing(cost: string, verified: string | null = captured) {
   await db.query(
@@ -260,7 +260,7 @@ describe("ingest_listing RPC", () => {
       );
       expect(after.rows).toEqual([
         {
-          id: before.rows[0].id,
+          id: before.rows[0]!.id,
           source_occurrence_key: "session-1",
           starts_at: new Date("2026-11-21T12:00:00Z"),
         },
@@ -273,7 +273,7 @@ describe("ingest_listing RPC", () => {
       ingest(listing({ title: "Changed" }), [occurrence({ source_occurrence_key: "different" })]),
     ).rejects.toMatchObject({ code: "22023" });
     expect(
-      (await db.query<{ title: string }>("select title from public.listings")).rows[0].title,
+      (await db.query<{ title: string }>("select title from public.listings")).rows[0]!.title,
     ).toBe("Morning practice");
     expect((await counts()).occurrences).toBe(1);
   });
@@ -294,7 +294,7 @@ describe("ingest_listing RPC", () => {
     await ingest(listing(), [occurrence({ cancelled: true })]);
     expect(
       (await db.query<{ cancelled: boolean }>("select cancelled from public.listing_occurrences"))
-        .rows[0].cancelled,
+        .rows[0]!.cancelled,
     ).toBe(true);
   });
   it("rolls back listing and occurrence writes when free evidence is missing", async () => {
@@ -311,11 +311,11 @@ describe("ingest_listing RPC", () => {
       ),
     ).rejects.toMatchObject({ code: "22023" });
     expect(
-      (await db.query<{ title: string }>("select title from public.listings")).rows[0].title,
+      (await db.query<{ title: string }>("select title from public.listings")).rows[0]!.title,
     ).toBe("Morning practice");
     expect(
       (await db.query<{ starts_at: Date }>("select starts_at from public.listing_occurrences"))
-        .rows[0].starts_at,
+        .rows[0]!.starts_at,
     ).toEqual(new Date(starts));
     expect(await counts()).toEqual({ listings: 1, occurrences: 1, evidence: 1 });
   });
@@ -401,7 +401,7 @@ describe("shared SQL / HttpUrl corpus", () => {
     const result = await db.query<{ valid: boolean }>("select public.is_http_url($1) as valid", [
       url,
     ]);
-    expect(result.rows[0].valid).toBe(sqlAccepts);
+    expect(result.rows[0]!.valid).toBe(sqlAccepts);
     // Exercise each real constraint as well as the helper (no free-evidence
     // trigger involved, so a failure cannot be mistaken for a cost check).
     const writes = [
@@ -524,7 +524,7 @@ describe("RLS and least-privilege grants", () => {
               "select has_table_privilege(current_user, $1, $2) as allowed",
               [`public.${table}`, privilege],
             );
-            expect(rows[0].allowed).toBe(false);
+            expect(rows[0]!.allowed).toBe(false);
           }
         }
       });
@@ -554,7 +554,7 @@ describe("RLS and least-privilege grants", () => {
                 "select has_table_privilege(current_user, $1, $2) as allowed",
                 [`public.${table}`, privilege],
               )
-            ).rows[0].allowed,
+            ).rows[0]!.allowed,
           ).toBe(true);
         }
         await expect(db.exec(`truncate public.${table} cascade`)).rejects.toMatchObject({
