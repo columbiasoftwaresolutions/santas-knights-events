@@ -120,22 +120,6 @@
   }
 }
 
-/* Layout recipes that need column widths outside Tailwind's scale. Named here so
-   components never use arbitrary values. */
-@utility listing-row-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  @variant sm {
-    grid-template-columns: 6.5rem 1fr;
-  }
-}
-
-@utility directory-grid {
-  @variant lg {
-    grid-template-columns: 13.5rem 1fr;
-  }
-}
-
 /* Warms the grey basemap toward the paper palette. Only the WebGL canvas is filtered, so pins,
    controls and attribution keep their own colours. */
 @utility map-warm {
@@ -149,13 +133,6 @@
   @variant lg {
     grid-template-columns: minmax(0, 1fr) 22rem;
   }
-}
-
-/* Smaller cost mark used in the week strip. */
-@utility mark-sm {
-  width: 0.625rem;
-  height: 0.625rem;
-  border-width: 1.5px;
 }
 
 @layer components {
@@ -201,7 +178,7 @@
     background: var(--ink);
     box-shadow: 0 0 0 3px var(--primary);
   }
-  /* Listings known only by borough: dashed, like every other "not confirmed" mark. */
+  /* Listings known only by borough use a dashed badge. */
   .map-badge {
     border: 2px dashed var(--ink);
     background: var(--background);
@@ -215,32 +192,6 @@
     color: var(--primary);
     font-weight: 600;
     text-decoration: underline;
-  }
-
-  /* Cost status as a shape, so it reads without colour or a label.
-     free: solid. registration: open square. trial: hatched. sliding: half. unverified: dashed. */
-  .mark {
-    display: inline-block;
-    width: 0.8125rem;
-    height: 0.8125rem;
-    flex: none;
-    background: var(--green);
-    border: 2px solid var(--green);
-  }
-  .mark[data-status="free_with_registration"] {
-    background: transparent;
-  }
-  .mark[data-status="free_trial_only"] {
-    border-color: var(--gold);
-    background: repeating-linear-gradient(135deg, var(--gold) 0 2px, transparent 2px 4px);
-  }
-  .mark[data-status="sliding_scale"] {
-    border-color: var(--gold);
-    background: linear-gradient(90deg, var(--gold) 50%, transparent 50%);
-  }
-  .mark[data-status="unverified"] {
-    border: 2px dashed var(--muted-foreground);
-    background: transparent;
   }
 }
 

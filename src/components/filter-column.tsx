@@ -1,14 +1,12 @@
 import Link from "next/link";
 
-import { toggleHref } from "@/lib/listings/params";
-import type { CostStatus, Filters } from "@/lib/listings/schema";
+import { toggleHref } from "@/lib/events/params";
+import type { Filters } from "@/lib/events/schema";
 
 export interface Facet {
   key: keyof Filters;
   title: string;
-  // An option with value "" is the default view. It is shown as selected when no
-  // filter is set, and selecting it clears the filter.
-  options: { value: string; label: string; count: number; status?: CostStatus }[];
+  options: { value: string; label: string; count: number }[];
 }
 
 // idPrefix keeps element ids unique when the column is rendered twice (phone and desktop).
@@ -22,7 +20,7 @@ export function FilterColumn({
   idPrefix: string;
 }) {
   return (
-    <div className="grid gap-7 sm:grid-cols-3">
+    <div className="grid gap-7 sm:grid-cols-2">
       {facets.map((f) => (
         <section key={f.key} aria-labelledby={`${idPrefix}-${f.key}`}>
           <h2 id={`${idPrefix}-${f.key}`} className="font-heading text-base font-bold">
@@ -39,11 +37,7 @@ export function FilterColumn({
                     className="flex items-baseline justify-between gap-3 py-1.5 text-sm hover:text-primary"
                   >
                     <span className={`flex items-center gap-2 ${on ? "font-bold" : ""}`}>
-                      {o.status ? (
-                        <span className="mark" data-status={o.status} aria-hidden="true" />
-                      ) : (
-                        on && <span className="size-2 bg-primary" aria-hidden="true" />
-                      )}
+                      {on && <span className="size-2 bg-primary" aria-hidden="true" />}
                       {o.label}
                     </span>
                     <span className="text-muted-foreground tabular-nums">{o.count}</span>
