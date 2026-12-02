@@ -1,15 +1,12 @@
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { nyToday } from "@/lib/dates";
-import { buildDirectory, filterListings, type Directory } from "@/lib/listings/directory";
-import { sampleRows } from "@/lib/listings/sample";
-import { Listing, type Filters } from "@/lib/listings/schema";
+import { isFreeStatus, Listing } from "@/lib/listings/schema";
 
 import { LISTING_SELECT, projectListings, type ListingRow } from "./listing-rows";
 import { dbCall, Supabase } from "./supabase";
 
-// Everything the pages know about data goes through this service. The sample
-// layer below is swapped for a Supabase layer without touching any page.
+// Listings found by ingestion. Native events are in src/server/events.
 
 export class ListingRepoError extends Schema.TaggedError<ListingRepoError>()("ListingRepoError", {
   cause: Schema.Defect(),
@@ -18,34 +15,11 @@ export class ListingRepoError extends Schema.TaggedError<ListingRepoError>()("Li
 export class ListingRepo extends Context.Service<
   ListingRepo,
   {
-    // Matching sessions only.
-    search(filters: Filters): Effect.Effect<ReadonlyArray<Listing>, ListingRepoError>;
-    // Everything the directory page shows, from one read.
-    directory(filters: Filters): Effect.Effect<Directory, ListingRepoError>;
+    // Every session whose free cost is backed by evidence.
+    free(): Effect.Effect<ReadonlyArray<Listing>, ListingRepoError>;
   }
 >()("sk/server/ListingRepo") {
-  static readonly sample = Layer.effect(
-    ListingRepo,
-    Effect.sync(() => {
-      const decode = Schema.decodeUnknownEffect(Schema.Array(Listing));
-      const loadAll = Effect.fn("ListingRepo.sample.load")(function* () {
-        return yield* decode(sampleRows(nyToday())).pipe(
-          Effect.mapError((cause) => new ListingRepoError({ cause })),
-        );
-      });
-
-      return ListingRepo.of({
-        search: Effect.fn("ListingRepo.search")(function* (filters: Filters) {
-          return filterListings(yield* loadAll(), filters);
-        }),
-        directory: Effect.fn("ListingRepo.directory")(function* (filters: Filters) {
-          return buildDirectory(yield* loadAll(), filters);
-        }),
-      });
-    }),
-  );
-
-  // The real directory: active listings read with the public key, so RLS applies.
+  // Active listings read with the public key, so RLS applies.
   static readonly supabase = Layer.effect(
     ListingRepo,
     Effect.gen(function* () {
@@ -83,11 +57,8 @@ export class ListingRepo extends Context.Service<
       });
 
       return ListingRepo.of({
-        search: Effect.fn("ListingRepo.search")(function* (filters: Filters) {
-          return filterListings(yield* loadAll(), filters);
-        }),
-        directory: Effect.fn("ListingRepo.directory")(function* (filters: Filters) {
-          return buildDirectory(yield* loadAll(), filters);
+        free: Effect.fn("ListingRepo.free")(function* () {
+          return (yield* loadAll()).filter((l) => isFreeStatus(l.costStatus));
         }),
       });
     }),

@@ -48,12 +48,12 @@ export const externalUpcoming = Effect.fn("externalUpcoming")(function* (
   return yield* Effect.gen(function* () {
     const listings = yield* ListingRepo;
     // The repository projects the New York week and validates matching evidence.
-    const sessions = yield* listings.search({});
+    const sessions = yield* listings.free();
     const dated: DatedExternalEvent[] = [];
     const undated: UndatedExternalEvent[] = [];
     for (const session of sessions) {
       // The schema already refuses a free listing without evidence.
-      if (session.isSample || !session.evidence) continue;
+      if (!session.evidence) continue;
       const details = {
         key: session.sessionId,
         title: session.title,

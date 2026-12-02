@@ -47,10 +47,6 @@ export function makeClient({ url, key }: SupabaseEnv): SupabaseClient {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-export function hasReaderConfig(): boolean {
-  return publicEnv() !== null;
-}
-
 // supabase-js reports failures in the result, not by throwing. Turn them into DbError.
 export const dbCall = <A>(
   operation: string,
