@@ -50,7 +50,7 @@ export function RsvpForm({
           ))}
         </ul>
         <Link href="/tickets" className="font-semibold text-primary underline underline-offset-4">
-          View my tickets
+          View my events
         </Link>
       </div>
     );

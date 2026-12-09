@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 Events
               </Link>
               <Link href="/tickets" className="hover:text-amber">
-                My tickets
+                My events
               </Link>
               <Link href="/organize" className="hover:text-amber">
                 Organize
