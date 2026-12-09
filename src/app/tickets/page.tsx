@@ -2,21 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { nyToday } from "@/lib/dates";
+import { registeredCalendar } from "@/lib/events/calendar";
 import type { Ticket } from "@/lib/events/schema";
 import { requireAccount } from "@/server/auth";
 import { load } from "@/server/db";
 import { myTickets } from "@/server/events/registrations";
 
 import { CancelForm } from "./cancel-form";
+import { RegisteredCalendar } from "./registered-calendar";
 import { TicketDetails, TicketStatus } from "./ticket-details";
 
-export const metadata: Metadata = { title: "My tickets", robots: { index: false } };
+export const metadata: Metadata = { title: "My events", robots: { index: false } };
 
 export default function Page() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-10">
-      <h1 className="display text-4xl sm:text-6xl">My tickets</h1>
-      <Suspense fallback={<p>Loading your tickets…</p>}>
+      <h1 className="display text-4xl sm:text-6xl">My events</h1>
+      <Suspense fallback={<p>Loading your events…</p>}>
         <TicketList />
       </Suspense>
     </main>
@@ -39,7 +42,7 @@ async function TicketList() {
   if (!tickets.length) {
     return (
       <p>
-        You have no tickets yet.{" "}
+        You have not signed up for any events yet.{" "}
         <Link href="/" className="font-semibold text-primary underline underline-offset-4">
           Browse events
         </Link>
@@ -47,8 +50,9 @@ async function TicketList() {
     );
   }
 
+  const today = nyToday();
   const groups: Group[] = ["Upcoming", "Waitlisted", "Past", "Cancelled"];
-  return groups.map((title) => {
+  const lists = groups.map((title) => {
     const rows = byGroup.get(title);
     if (!rows) return null;
 
@@ -86,4 +90,10 @@ async function TicketList() {
       </section>
     );
   });
+  return (
+    <>
+      <RegisteredCalendar months={registeredCalendar(tickets, today)} today={today} />
+      {lists}
+    </>
+  );
 }
