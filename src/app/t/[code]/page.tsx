@@ -10,7 +10,7 @@ import { ticketByCode } from "@/server/events/registrations";
 import { TicketFrame, TicketView } from "./ticket-view";
 
 export const metadata: Metadata = {
-  title: "Event ticket",
+  title: "Ticket",
   robots: { index: false },
   referrer: "no-referrer",
 };

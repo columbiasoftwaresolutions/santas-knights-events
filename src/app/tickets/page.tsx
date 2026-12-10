@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "My events", robots: { index: false }
 export default function Page() {
   return (
     <TicketsFrame>
-      <Suspense fallback={<p>Loading your events…</p>}>
+      <Suspense fallback={<p className="mt-8 sm:mt-10">Loading your events…</p>}>
         <TicketList />
       </Suspense>
     </TicketsFrame>
