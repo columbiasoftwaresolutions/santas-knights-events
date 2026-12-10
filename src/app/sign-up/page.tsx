@@ -8,9 +8,13 @@ export const metadata: Metadata = { title: "Create an account" };
 
 export default function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-12">
-      <h1 className="display text-4xl sm:text-5xl">Create an account</h1>
-      <div className="mt-8">
+    <main className="shell flex-1 page-y">
+      <h1 className="type-title">Create an account</h1>
+      <p className="mt-3 max-w-sm text-balance text-muted-foreground">
+        It is free, like everything here. An email and a password are all we ask for. You add a name
+        when you RSVP to an event.
+      </p>
+      <div className="mt-6">
         <Suspense>
           {searchParams.then(({ next }) => (
             <CredentialsForm mode="sign-up" next={localPath(next)} />
