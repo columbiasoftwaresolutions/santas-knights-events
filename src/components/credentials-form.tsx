@@ -48,14 +48,14 @@ export function CredentialsForm({ mode, next }: { mode: "sign-in" | "sign-up"; n
         <FieldError id="password-error">{error("password")}</FieldError>
       </Field>
       {!state.field && <FieldError>{state.error}</FieldError>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" size="cta" disabled={pending}>
         {pending ? "One moment…" : isSignUp ? "Create account" : "Sign in"}
       </Button>
       <p className="text-sm text-muted-foreground">
         {isSignUp ? "Already have an account?" : "New here?"}{" "}
         <Link
           href={`/${isSignUp ? "sign-in" : "sign-up"}?next=${encodeURIComponent(next)}`}
-          className="font-semibold text-primary underline underline-offset-4"
+          className="-my-2 inline-block py-2 link"
         >
           {isSignUp ? "Sign in" : "Create an account"}
         </Link>
