@@ -50,7 +50,7 @@ function NewEventFields({ organizers }: { organizers: Organizer[] }) {
       <EventFields />
       <FieldSet legend="When">
         <Field>
-          <Label htmlFor="booking">How do people sign up?</Label>
+          <Label htmlFor="booking">How do people RSVP?</Label>
           <NativeSelect
             id="booking"
             name="booking"
@@ -59,21 +59,24 @@ function NewEventFields({ organizers }: { organizers: Organizer[] }) {
           >
             <option value="one_time">One date</option>
             <option value="each_date">Repeats, people pick dates</option>
-            <option value="course">Course, one sign-up for every date</option>
+            <option value="course">Course, one RSVP covers every date</option>
           </NativeSelect>
         </Field>
         {booking === "one_time" ? <DateFields /> : <DateListFields />}
-        <Field>
-          <Label htmlFor="capacity">{booking === "each_date" ? "Spots per date" : "Spots"}</Label>
-          <Input
-            id="capacity"
-            name="capacity"
-            type="number"
-            min={1}
-            max={10_000}
-            placeholder="No limit"
-          />
-        </Field>
+        {/* A box sized to its answer: a number of at most five digits. */}
+        <div className="max-w-40">
+          <Field>
+            <Label htmlFor="capacity">{booking === "each_date" ? "Spots per date" : "Spots"}</Label>
+            <Input
+              id="capacity"
+              name="capacity"
+              type="number"
+              min={1}
+              max={10_000}
+              placeholder="No limit"
+            />
+          </Field>
+        </div>
       </FieldSet>
       <Label>
         <Checkbox name="free" required />

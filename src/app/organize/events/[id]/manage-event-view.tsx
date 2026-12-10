@@ -16,9 +16,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { longDay, nyToday } from "@/lib/dates";
 import type { EventPage, Meeting, Offering } from "@/lib/events/schema";
-
-const link = "font-semibold text-primary underline underline-offset-4";
 
 const SIGN_UP = {
   one_time: "One date",
@@ -26,20 +25,26 @@ const SIGN_UP = {
   course: "Course",
 };
 
+const doorPath = (event: EventPage, date: Meeting) => `/organize/door/${date.id}?event=${event.id}`;
+
 function DateRow({ event, date }: { event: EventPage; date: Meeting }) {
   const when = `${longDate(date.day)}, ${timeRange(date)}`;
   const note = date.cancelled ? "Cancelled" : date.started ? "Started" : null;
   return (
     <li className="py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p>
-          <span className="font-heading font-bold">{longDate(date.day)}</span>, {timeRange(date)}
-          {note && <span className="text-sm text-muted-foreground"> · {note}</span>}
+      <div className="flex items-center justify-between gap-4">
+        <p className="min-w-0">
+          <span className="block font-semibold">{longDate(date.day)}</span>
+          <span className="sr-only">, </span>
+          <span className="block text-sm">
+            {timeRange(date)}
+            {note && <span className="text-muted-foreground"> · {note}</span>}
+          </span>
         </p>
         {!date.cancelled && (
           <Link
-            href={`/organize/door/${date.id}?event=${event.id}`}
-            className={`text-sm ${link}`}
+            href={doorPath(event, date)}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
             aria-label={`Door for ${when}`}
           >
             Door
@@ -47,11 +52,11 @@ function DateRow({ event, date }: { event: EventPage; date: Meeting }) {
         )}
       </div>
       {!date.cancelled && event.status !== "cancelled" && (
-        <details className="mt-2 text-sm">
-          <summary className="cursor-pointer font-semibold text-primary">
+        <details className="mt-3">
+          <summary className="-my-2 disclosure py-2 text-sm">
             Move or cancel<span className="sr-only"> {when}</span>
           </summary>
-          <div className="mt-3 flex flex-col gap-4">
+          <div className="mt-4 flex flex-col gap-4">
             <ActionForm
               action={moveDateAction.bind(null, event.id, date.id)}
               submit="Move"
@@ -75,28 +80,28 @@ function DateRow({ event, date }: { event: EventPage; date: Meeting }) {
   );
 }
 
-// Seats are counted here: for one date, or for all of a course's dates together.
-function Seats({ event, offering }: { event: EventPage; offering: Offering }) {
+// Spots are counted here: for one date, or for all of a course's dates together.
+function Spots({ event, offering }: { event: EventPage; offering: Offering }) {
   const { id, capacity, confirmed, waitlisted } = offering;
   return (
     <div className="pb-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm">
         {confirmed} confirmed, {waitlisted} waitlisted,{" "}
-        {capacity === null ? "no limit" : `capacity ${capacity}`}
+        {capacity === null ? "no limit" : `${capacity} spots`}
       </p>
       {event.status !== "cancelled" && offering.meetings.some((date) => !date.cancelled) && (
-        <details className="mt-2 text-sm">
-          <summary className="cursor-pointer font-semibold text-primary">Change capacity</summary>
-          <div className="mt-3">
+        <details className="mt-3">
+          <summary className="-my-2 disclosure py-2 text-sm">Change spots</summary>
+          <div className="mt-4">
             <ActionForm
               action={setCapacityAction.bind(null, event.id, id)}
-              submit="Save capacity"
+              submit="Save spots"
               variant="outline"
               row
             >
-              <div>
+              <div className="max-w-40">
                 <Field>
-                  <Label htmlFor={`capacity-${id}`}>Capacity</Label>
+                  <Label htmlFor={`capacity-${id}`}>Spots</Label>
                   <Input
                     id={`capacity-${id}`}
                     name="capacity"
@@ -127,16 +132,26 @@ export function ManageEventView({
   event: EventPage;
   members: { userId: string; email: string | null }[];
 }) {
-  const dateCount = event.offerings.flatMap((offering) => offering.meetings).length;
+  const dates = event.offerings.flatMap((offering) => offering.meetings);
   const place = [event.venue, event.address, event.city, event.borough].filter(Boolean).join(", ");
+  // The date an organizer is most likely here for: today's, even once it has begun, or else the
+  // next one. Its door is the main action of the page.
+  const today = nyToday();
+  const next =
+    event.status === "published"
+      ? dates
+          .filter((date) => !date.cancelled && date.day >= today)
+          .toSorted((a, b) => `${a.day}T${a.startTime}`.localeCompare(`${b.day}T${b.startTime}`))
+          .at(0)
+      : undefined;
 
   return (
     <>
-      <Link href="/organize" className={`text-sm ${link}`}>
-        Your events
+      <Link href="/organize" className="-my-2 inline-block py-2 text-sm link">
+        Events you organize
       </Link>
-      <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="display text-4xl sm:text-5xl">{event.title}</h1>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="type-title">{event.title}</h1>
         <Badge variant={STATUS_VARIANT[event.status]}>{STATUS_LABEL[event.status]}</Badge>
       </div>
       <p className="mt-3 text-muted-foreground">
@@ -147,7 +162,12 @@ export function ManageEventView({
         <p className="mt-3 font-semibold">The site has hidden this event from visitors.</p>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-4">
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        {next && (
+          <Link href={doorPath(event, next)} className={buttonVariants()}>
+            Door: {longDay(next.day)}
+          </Link>
+        )}
         {event.status === "draft" && (
           <ActionForm action={publishAction.bind(null, id)} submit="Publish" />
         )}
@@ -160,14 +180,14 @@ export function ManageEventView({
           </Link>
         )}
         {event.status !== "draft" && (
-          <Link href={`/e/${event.slug}`} className={link}>
+          <Link href={`/e/${event.slug}`} className="inline-block py-2 link">
             Public page
           </Link>
         )}
       </div>
 
-      <section className="mt-10">
-        <h2 className="border-b-2 border-ink pb-2 font-heading text-2xl font-bold">Dates</h2>
+      <section className="mt-10 sm:mt-12">
+        <h2 className="border-t-2 border-ink pt-4 type-heading">Dates</h2>
         <div className="divide-y divide-rule">
           {event.offerings.map((offering) => (
             <div key={offering.id}>
@@ -181,16 +201,16 @@ export function ManageEventView({
                   />
                 ))}
               </ul>
-              <Seats event={event} offering={offering} />
+              <Spots event={event} offering={offering} />
             </div>
           ))}
         </div>
         {event.booking !== "one_time" && event.status !== "cancelled" && (
           <div className="mt-4 border-t border-rule pt-4">
-            <h3 className="mb-3 font-heading text-lg font-bold">Add dates</h3>
+            <h3 className="mb-3 type-subhead">Add dates</h3>
             {/* Saved dates leave the list. */}
             <ActionForm
-              key={dateCount}
+              key={dates.length}
               action={addDatesAction.bind(null, id)}
               submit="Save new dates"
               variant="outline"
@@ -201,11 +221,11 @@ export function ManageEventView({
         )}
       </section>
 
-      <section className="mt-10">
-        <h2 className="border-b-2 border-ink pb-2 font-heading text-2xl font-bold">Team</h2>
-        <ul className="divide-y divide-rule border-b border-rule">
+      <section className="mt-10 sm:mt-12">
+        <h2 className="border-t-2 border-ink pt-4 type-heading">Team</h2>
+        <ul className="mt-2 divide-y divide-rule border-b border-rule">
           {members.map((member) => (
-            <li key={member.userId} className="py-2 text-sm">
+            <li key={member.userId} className="py-3 text-sm break-words">
               {member.email ?? "Account without an email"}
             </li>
           ))}
@@ -218,17 +238,15 @@ export function ManageEventView({
       </section>
 
       {event.status !== "cancelled" && (
-        <section className="mt-10">
-          <h2 className="border-b-2 border-ink pb-2 font-heading text-2xl font-bold">
-            Cancel event
-          </h2>
-          <p className="mt-4 mb-4 text-sm text-muted-foreground">
-            Cancels every sign-up and cannot be undone.
+        <section className="mt-10 sm:mt-12">
+          <h2 className="border-t-2 border-ink pt-4 type-heading">Cancel event</h2>
+          <p className="mt-3 mb-4 text-sm text-muted-foreground">
+            Cancels every RSVP and cannot be undone.
           </p>
           <ActionForm
             action={cancelEventAction.bind(null, id)}
             submit="Cancel event"
-            confirm={`Cancel ${event.title} and every sign-up? This cannot be undone.`}
+            confirm={`Cancel ${event.title} and every RSVP? This cannot be undone.`}
             variant="destructive"
           />
         </section>

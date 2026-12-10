@@ -17,6 +17,8 @@ export function ActionForm({
   label,
   confirm,
   variant,
+  size,
+  wide = false,
   row = false,
   children,
 }: {
@@ -27,6 +29,9 @@ export function ActionForm({
   label?: string;
   confirm?: string;
   variant?: ComponentProps<typeof Button>["variant"];
+  size?: ComponentProps<typeof Button>["size"];
+  // Stretches the button across the form, for the one action of a screen.
+  wide?: boolean;
   // Puts the button beside the fields.
   row?: boolean;
   children?: ReactNode;
@@ -45,8 +50,8 @@ export function ActionForm({
     >
       <div className={row ? "flex flex-wrap items-end gap-3" : "flex flex-col gap-5"}>
         {children}
-        <div>
-          <Button type="submit" variant={variant} disabled={pending} aria-label={label}>
+        <div className={wide ? "grid" : undefined}>
+          <Button type="submit" variant={variant} size={size} disabled={pending} aria-label={label}>
             {pending ? "One moment…" : submit}
           </Button>
         </div>
