@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
@@ -7,20 +7,34 @@ import { load } from "@/server/db";
 import { eventBySlug } from "@/server/events/public";
 
 import { EventFrame, EventView } from "./event-view";
+import { shareDescription } from "./facts";
 
 const getEvent = cache(async (slug: string) => {
   await connection();
   return load(eventBySlug(slug));
 });
 
-export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Promise<Metadata> {
+// What a link to the event shows where it is shared: the title, and one line of what, who, when
+// and where. A page's openGraph replaces the layout's whole object, so the site name and the
+// share image are carried over from it.
+export async function generateMetadata(
+  { params }: PageProps<"/e/[slug]">,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { slug } = await params;
-  const event = await getEvent(slug);
+  const [event, site] = await Promise.all([getEvent(slug), parent]);
+  const description = shareDescription(event);
   return {
     title: event.title,
-    description:
-      event.description.slice(0, 160) ||
-      `Free ${event.activity.toLowerCase()} with ${event.organizer} at ${event.venue}.`,
+    description,
+    openGraph: {
+      title: event.title,
+      description,
+      type: "website",
+      locale: site.openGraph?.locale ?? "en_US",
+      ...(site.openGraph?.siteName && { siteName: site.openGraph.siteName }),
+      images: site.openGraph?.images ?? [],
+    },
   };
 }
 

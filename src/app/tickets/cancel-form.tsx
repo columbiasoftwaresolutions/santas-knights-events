@@ -7,6 +7,9 @@ import { FieldError } from "@/components/ui/field";
 
 import { cancelTicket } from "./actions";
 
+// "Cancel ticket" opens to one question and one button, so a ticket is never cancelled by a
+// single stray tap. The summary is as tall as the button it sits beside, and the form opens under
+// it without moving it.
 export function CancelForm({
   registrationId,
   attendee,
@@ -16,14 +19,14 @@ export function CancelForm({
 }) {
   const [state, action, pending] = useActionState(cancelTicket, null);
   return (
-    <details className="mt-3" open={state?.ok === false || undefined}>
-      <summary className="cursor-pointer text-sm font-semibold text-destructive">
+    <details className="min-w-0 flex-1" open={state?.ok === false || undefined}>
+      <summary className="disclosure py-3 text-sm text-destructive">
         Cancel ticket <span className="sr-only">for {attendee}</span>
       </summary>
-      <form action={action} className="mt-2 space-y-2">
+      <form action={action} className="space-y-3 pb-1">
         <input type="hidden" name="registrationId" value={registrationId} />
         <p className="text-sm">Cancel the ticket for {attendee}?</p>
-        <Button size="sm" variant="destructive" type="submit" disabled={pending}>
+        <Button size="lg" variant="destructive" type="submit" disabled={pending}>
           {pending ? "Cancelling…" : "Confirm cancellation"}
         </Button>
         <FieldError>{state?.ok === false && state.message}</FieldError>

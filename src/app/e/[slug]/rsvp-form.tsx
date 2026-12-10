@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -30,28 +30,35 @@ export function RsvpForm({
 
   if (state?.ok) {
     return (
-      <div className="space-y-3" aria-live="polite">
-        <ul className="space-y-2">
+      <div aria-live="polite">
+        <ul className="divide-y divide-rule border-y border-rule">
           {state.value.map((entry) => (
-            <li key={entry.registrationId}>
-              <p className="font-semibold">
-                {entry.attendeeName} · {entry.status === "confirmed" ? "Confirmed" : "Waitlisted"}
+            <li key={entry.registrationId} className="py-3">
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <span className="font-semibold">{entry.attendeeName}</span>
+                <span
+                  className={entry.status === "confirmed" ? "type-label text-green" : "type-label"}
+                >
+                  {entry.status === "confirmed" ? "Confirmed" : "Waitlisted"}
+                </span>
               </p>
-              <p className="text-sm text-muted-foreground">
+              <ul className="mt-1 text-sm text-muted-foreground">
                 {entry.meetings
                   .filter((meeting) => !meeting.cancelled)
-                  .map(
-                    (meeting) =>
-                      `${longDay(meeting.day)}, ${timeRange(meeting.startTime, meeting.endTime)}`,
-                  )
-                  .join(" · ")}
-              </p>
+                  .map((meeting) => (
+                    <li key={meeting.id}>
+                      {longDay(meeting.day)}, {timeRange(meeting.startTime, meeting.endTime)}
+                    </li>
+                  ))}
+              </ul>
             </li>
           ))}
         </ul>
-        <Link href="/tickets" className="font-semibold text-primary underline underline-offset-4">
-          View my events
-        </Link>
+        <div className="mt-4">
+          <Link href="/tickets" className={buttonVariants({ variant: "outline", size: "cta" })}>
+            View my events
+          </Link>
+        </div>
       </div>
     );
   }
@@ -75,13 +82,17 @@ export function RsvpForm({
                       checked ? [...dates, offering.id] : dates.filter((id) => id !== offering.id),
                     )
                   }
+                  aria-describedby={`${offering.id}-facts`}
                   disabled={pending}
                 />
-                <div className="space-y-1">
-                  <Label htmlFor={offering.id}>
-                    {longDay(meeting.day)} · {timeRange(meeting.startTime, meeting.endTime)}
-                  </Label>
-                  <p className="text-sm text-muted-foreground">{availability(offering)}</p>
+                {/* The label is the day; the time and the spots sit under it, so nothing is left
+                    dangling at the end of a line on a phone. */}
+                <div className="space-y-1 text-sm">
+                  <Label htmlFor={offering.id}>{longDay(meeting.day)}</Label>
+                  <p id={`${offering.id}-facts`} className="flex flex-wrap gap-x-3">
+                    <span>{timeRange(meeting.startTime, meeting.endTime)}</span>
+                    <span className="text-muted-foreground">{availability(offering)}</span>
+                  </p>
                 </div>
               </div>
             );
@@ -135,7 +146,7 @@ export function RsvpForm({
         </div>
       </div>
       <FieldError>{state?.message}</FieldError>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" size="cta" disabled={pending}>
         {pending ? "Submitting…" : "RSVP"}
       </Button>
     </form>
