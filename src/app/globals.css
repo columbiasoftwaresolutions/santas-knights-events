@@ -20,6 +20,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -31,6 +32,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
   --color-gold: var(--gold);
   --color-green: var(--green);
   --color-rule: var(--rule);
@@ -38,25 +40,30 @@
   --color-cover-foreground: var(--cover-foreground);
   --color-amber: var(--amber);
 
-  --radius-sm: 1px;
-  --radius-md: 2px;
+  /* One corner on the whole site: every step of the radius scale is the same 2px. */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: 3px;
-  --radius-2xl: 4px;
-  --radius-3xl: 4px;
-  --radius-4xl: 4px;
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
 }
 
 :root {
   --background: #f7f0e3;
   --foreground: #16120f;
   --ink: #16120f;
+  /* A solid ink button, pointed at or pressed. */
+  --ink-hover: #3a312a;
   --card: #fbf6ec;
   --card-foreground: #16120f;
   --popover: #fbf6ec;
   --popover-foreground: #16120f;
   --primary: #c2331f;
   --primary-foreground: #fffaf0;
+  /* The red button, pointed at or pressed. A solid colour, so the label keeps its contrast. */
+  --primary-hover: #a32a19;
   --secondary: #ece2cd;
   --secondary-foreground: #16120f;
   --muted: #ece2cd;
@@ -82,12 +89,14 @@
   --background: #16120f;
   --foreground: #f4ecdc;
   --ink: #f4ecdc;
+  --ink-hover: #d9cfbc;
   --card: #1f1a16;
   --card-foreground: #f4ecdc;
   --popover: #1f1a16;
   --popover-foreground: #f4ecdc;
   --primary: #e0472f;
   --primary-foreground: #16120f;
+  --primary-hover: #c2331f;
   --secondary: #2a231d;
   --secondary-foreground: #f4ecdc;
   --muted: #2a231d;
@@ -115,10 +124,24 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* Times, dates and counts stack in columns, so digits share one width. The type-* heading
+       utilities switch back to proportional figures. */
+    font-variant-numeric: lining-nums tabular-nums;
   }
+  /* One focus ring for everything, inputs included. Dark and red bands change its colour with
+     on-cover and on-primary. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* No browser triangles. A summary says it opens with the disclosure utility, or with its own
+     Show/Hide words or chevron. */
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
   }
 }
 
@@ -130,71 +153,408 @@
   }
 }
 
-/* Events timeline beside a fixed-width sidebar that holds the map. */
-@utility events-grid {
-  @variant lg {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+/* PAGE FRAME */
+
+/* One width and gutter for the header, the cover, every main and the footer, so the content's
+   left edge is the wordmark's left edge on every page. Narrower columns sit inside it with
+   max-w-3xl, max-w-xl, max-w-md or max-w-sm, left-aligned. */
+@utility shell {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @variant sm {
+    padding-inline: 2rem;
   }
 }
 
-@layer components {
-  /* Condensed, heavy Archivo. The width axis does the work, not a second family. */
-  .display {
-    font-family: var(--font-heading);
-    font-stretch: 78%;
-    font-weight: 800;
-    letter-spacing: -0.005em;
-    line-height: 0.95;
+/* Space above and below the content of every page that has no cover. */
+@utility page-y {
+  padding-block: 2.5rem 4rem;
+  @variant sm {
+    padding-block: 3.5rem 6rem;
   }
+}
 
-  /* The Santa's Knights wordmark: wide, heavy, upper case. */
-  .wordmark {
-    font-family: var(--font-heading);
-    font-stretch: 125%;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+/* A column of content beside a fixed-width aside: the list and the map on the home page, the
+   details and the RSVP box on an event. One column below lg. */
+@utility events-grid {
+  @variant lg {
+    grid-template-columns: minmax(0, 1fr) 26rem;
   }
+}
 
-  /* Map markers are built outside React, so they are styled here. MapLibre positions a
-     marker with its own transform, so these never set one. */
-  .map-pin {
-    display: grid;
-    width: 0.875rem;
-    height: 0.875rem;
-    place-items: center;
-    border: 2px solid var(--background);
+/* The map: a short strip under the list on a phone, a tall panel beside it on a desktop. */
+@utility map-frame {
+  height: 18rem;
+  @variant lg {
+    height: min(36rem, calc(100dvh - 6rem));
+  }
+}
+
+/* TYPE SCALE
+   Archivo runs at two widths only: condensed (78%) for headings and figures, wide (125%) upper
+   case for the wordmark and labels. Never at normal width. Hanken Grotesk does the rest with
+   text-base, text-sm and text-xs. A type-* class owns size, leading, tracking, weight and width:
+   do not put text-{size}, leading-*, tracking-*, font-{weight} or font-heading beside one. */
+
+/* The home headline only. */
+@utility type-display {
+  font-family: var(--font-heading);
+  font-stretch: 78%;
+  font-weight: 800;
+  font-size: 3rem;
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+  font-variant-numeric: lining-nums proportional-nums;
+  text-wrap: balance;
+  @variant sm {
+    font-size: 4.5rem;
+  }
+}
+
+/* The h1 of every other page. */
+@utility type-title {
+  font-family: var(--font-heading);
+  font-stretch: 78%;
+  font-weight: 800;
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums proportional-nums;
+  text-wrap: balance;
+  @variant sm {
+    font-size: 3rem;
+  }
+}
+
+/* Section headings, and the day headings of the home list. */
+@utility type-heading {
+  font-family: var(--font-heading);
+  font-stretch: 78%;
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  font-variant-numeric: lining-nums proportional-nums;
+  @variant sm {
+    font-size: 1.875rem;
+  }
+}
+
+/* Row and card titles, form legends, the big fact in a fact sheet. */
+@utility type-subhead {
+  font-family: var(--font-heading);
+  font-stretch: 78%;
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.15;
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums proportional-nums;
+  text-wrap: balance;
+  @variant sm {
+    font-size: 1.5rem;
+  }
+}
+
+/* Large numerals that stack: the day numbers of the week strip. */
+@utility type-figure {
+  font-family: var(--font-heading);
+  font-stretch: 78%;
+  font-weight: 800;
+  font-size: 1.875rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums tabular-nums;
+  @variant sm {
+    font-size: 2.25rem;
+  }
+}
+
+/* Captions over a fact, facet titles, badges. Three words at most, never in a tight cell. */
+@utility type-label {
+  font-family: var(--font-heading);
+  font-stretch: 125%;
+  font-weight: 700;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@utility type-wordmark {
+  font-family: var(--font-heading);
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  @variant sm {
+    font-size: 1.125rem;
+  }
+}
+
+/* Running text someone reads: an event description, the explanation on an error page. */
+@utility type-prose {
+  max-width: 65ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  font-variant-numeric: lining-nums proportional-nums;
+  text-wrap: pretty;
+}
+
+/* LINKS AND DISCLOSURES
+   Red is for the one action on a screen, so text links are ink. Feedback is the rule getting
+   heavier, 1px to 2px, when pointed at or pressed. */
+
+@utility link {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  &:active {
+    text-decoration-thickness: 2px;
+  }
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+}
+
+/* A <summary> that reads as a link: "Cancel ticket", "Move or cancel". */
+@utility disclosure {
+  width: fit-content;
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  &:active {
+    text-decoration-thickness: 2px;
+  }
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+}
+
+/* BANDS
+   The focus ring is red on paper. Red on the dark cover is 3.4:1 and red on red is nothing, so a
+   band of another colour says what its ring is. Everything focusable inside follows. */
+
+@utility on-cover {
+  --ring: var(--cover-foreground);
+}
+
+@utility on-primary {
+  --ring: var(--primary-foreground);
+}
+
+/* The brush stroke under one word. Used once on the whole site, under "Free" in the home
+   headline. The stroke is a mask, so it takes the red from the theme. */
+@utility swash {
+  position: relative;
+  white-space: nowrap;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: -0.03em -0.06em;
+    bottom: 0.02em;
+    height: 0.13em;
     background: var(--primary);
-    color: var(--primary-foreground);
-    cursor: pointer;
-    font-size: 0.75rem;
-    font-weight: 700;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M1 8.8C30 5 82 2.6 134 2.3c26-.1 48 .5 65 1.7-20 .3-44 1.2-70 2.7C84 9.2 38 11 3 11.7 1.2 11.8.2 9.6 1 8.8Z'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
   }
-  .map-pin[data-many="true"] {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-  .map-pin:hover,
-  .map-pin:focus-visible,
-  .map-pin[data-active="true"] {
+}
+
+/* THE MAP
+   MapLibre's own stylesheet is not in a layer, so rules in a layer lose to it. These sit outside
+   every layer and start from the map-warm container, which makes each one more specific than the
+   rule it replaces. MapLibre positions a marker with its own transform, so nothing here sets one. */
+
+.map-warm.maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+/* Markers are built outside React, so they are styled here. */
+.map-warm .map-pin {
+  display: grid;
+  width: 0.875rem;
+  height: 0.875rem;
+  place-items: center;
+  border: 2px solid var(--background);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 700;
+  /* MapLibre fades markers with opacity; keep that beside our own. */
+  transition:
+    opacity 200ms,
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+/* A 14px square is too small for a thumb. The target is 30px, and 40px for a cluster. */
+.map-warm .map-pin::after {
+  position: absolute;
+  inset: -0.625rem;
+  content: "";
+}
+.map-warm .map-pin[data-many="true"] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.map-warm .map-pin:focus-visible,
+.map-warm .map-pin:active,
+.map-warm .map-pin[data-active="true"] {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--primary);
+}
+/* Listings known only by borough use a dashed badge. It is a link, so it inks in. */
+.map-warm .map-badge {
+  border: 2px dashed var(--ink);
+  background: var(--background);
+  padding: 0 0.375rem;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    opacity 200ms,
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.map-warm .map-badge::after {
+  position: absolute;
+  inset: -0.375rem;
+  content: "";
+}
+.map-warm .map-badge:active {
+  border-style: solid;
+  background: var(--ink);
+  color: var(--background);
+}
+/* A phone has no hover: a tapped pin must not keep the look until the next tap. */
+@media (hover: hover) {
+  .map-warm .map-pin:hover {
     background: var(--ink);
     box-shadow: 0 0 0 3px var(--primary);
   }
-  /* Listings known only by borough use a dashed badge. */
-  .map-badge {
-    border: 2px dashed var(--ink);
-    background: var(--background);
-    padding: 0 0.375rem;
-    color: var(--foreground);
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-decoration: none;
+  .map-warm .map-badge:hover {
+    border-style: solid;
+    background: var(--ink);
+    color: var(--background);
   }
-  .map-popup-list a {
-    color: var(--primary);
-    font-weight: 600;
-    text-decoration: underline;
-  }
+}
+
+/* Zoom buttons: a paper box with an ink hairline, square. */
+.map-warm .maplibregl-ctrl-group {
+  border-radius: 0;
+  background: var(--card);
+}
+.map-warm .maplibregl-ctrl-group:not(:empty) {
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.map-warm .maplibregl-ctrl-group button {
+  width: 2rem;
+  height: 2rem;
+}
+.map-warm .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--rule);
+}
+.map-warm .maplibregl-ctrl-group button:focus:is(:first-child, :last-child, :only-child) {
+  border-radius: 0;
+}
+.map-warm .maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.map-warm .maplibregl-ctrl button:not(:disabled):hover,
+.map-warm .maplibregl-ctrl button:not(:disabled):active {
+  background-color: var(--secondary);
+}
+
+/* The credit to OpenStreetMap, OpenMapTiles and OpenFreeMap. It keeps MapLibre's behaviour and its
+   "i" toggle; only the skin changes. */
+.map-warm .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: var(--card);
+  color: var(--muted-foreground);
+}
+.map-warm .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0.5rem;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.map-warm .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.map-warm .maplibregl-ctrl-attrib-button {
+  border-radius: 0;
+  background-color: var(--card);
+}
+.map-warm .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: var(--secondary);
+}
+.map-warm .maplibregl-ctrl-attrib-button:focus {
+  box-shadow: none;
+}
+.map-warm .maplibregl-ctrl-attrib-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* The list that opens from a cluster pin. */
+.map-warm .maplibregl-popup-content {
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--ink);
+  padding: 0.75rem 2.25rem 0.75rem 0.75rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.map-warm .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.map-warm .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.map-warm .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--ink);
+}
+.map-warm .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.map-warm .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.map-warm .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--ink);
+}
+.map-warm .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--ink);
+}
+.map-warm .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--ink);
+}
+.map-warm .maplibregl-popup-close-button {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0;
+  color: var(--foreground);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+.map-warm .maplibregl-popup-close-button:hover {
+  background-color: var(--secondary);
+}
+.map-warm .map-popup-list li + li {
+  margin-top: 0.375rem;
+}
+.map-warm .map-popup-list a {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.map-warm .map-popup-list a:hover,
+.map-warm .map-popup-list a:active {
+  text-decoration-thickness: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
