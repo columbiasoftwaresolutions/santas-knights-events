@@ -11,10 +11,15 @@ import { MAX_DATES, type MeetingInput } from "@/lib/events/schema";
 import { longDate, timeRange } from "./format";
 import { weekly } from "./weekly";
 
-function LabelledInput({ label, ...props }: ComponentProps<typeof Input> & { label: string }) {
+// `wide` takes the whole row on a phone, where the fields sit two to a row.
+function LabelledInput({
+  label,
+  wide = false,
+  ...props
+}: ComponentProps<typeof Input> & { label: string; wide?: boolean }) {
   const id = useId();
   return (
-    <div>
+    <div className={wide ? "col-span-2" : undefined}>
       <Field>
         <Label htmlFor={id}>{label}</Label>
         <Input id={id} {...props} />
@@ -26,8 +31,8 @@ function LabelledInput({ label, ...props }: ComponentProps<typeof Input> & { lab
 // The day and times of one date, as form fields.
 export function DateFields({ date }: { date?: MeetingInput }) {
   return (
-    <div className="flex flex-wrap gap-3">
-      <LabelledInput label="Date" name="day" type="date" required defaultValue={date?.day} />
+    <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
+      <LabelledInput label="Date" name="day" type="date" required defaultValue={date?.day} wide />
       <LabelledInput
         label="Start"
         name="startTime"
@@ -66,10 +71,11 @@ export function DateListFields() {
   return (
     <div className="flex flex-col gap-4">
       <input type="hidden" name="dates" value={JSON.stringify(dates)} />
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
         <LabelledInput
           label="First date"
           type="date"
+          wide
           value={first.day}
           onChange={(event) => setFirst({ ...first, day: event.target.value })}
         />
@@ -88,14 +94,17 @@ export function DateListFields() {
         <LabelledInput
           label="Every week, for how many weeks"
           type="number"
+          wide
           min={1}
           max={MAX_DATES}
           value={weeks}
           onChange={(event) => setWeeks(event.target.value)}
         />
-        <Button type="button" variant="outline" onClick={add}>
-          {Number(weeks) > 1 ? `Add ${weeks} dates` : "Add this date"}
-        </Button>
+        <div className="col-span-2">
+          <Button type="button" variant="outline" onClick={add}>
+            {Number(weeks) > 1 ? `Add ${weeks} dates` : "Add this date"}
+          </Button>
+        </div>
       </div>
       <FieldError>{error}</FieldError>
       {dates.length === 0 ? (
@@ -110,6 +119,7 @@ export function DateListFields() {
               <Button
                 type="button"
                 variant="ghost"
+                size="lg"
                 aria-label={`Remove ${longDate(date.day)}, ${timeRange(date)}`}
                 onClick={() => setDates(dates.filter((other) => other !== date))}
               >

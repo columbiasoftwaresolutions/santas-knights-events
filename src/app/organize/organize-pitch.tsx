@@ -1,0 +1,70 @@
+import Link from "next/link";
+
+import { buttonVariants } from "@/components/ui/button";
+
+// Where signing in, or signing up, lands a new organizer.
+const NEXT = encodeURIComponent("/organize/new");
+
+// Each row is something an organizer can already do here.
+const WHAT_YOU_GET = [
+  {
+    term: "Post the dates",
+    detail:
+      "One date, a weekly series, or a course where one RSVP covers every date. Save it as a draft and publish when you are ready.",
+  },
+  {
+    term: "Cap the spots",
+    detail:
+      "Set a limit or leave it open. When a date fills, a waitlist starts, and the next person moves up when someone cancels.",
+  },
+  {
+    term: "Run the door",
+    detail:
+      "Everyone with a confirmed spot gets a ticket with a QR code. Scan it, or check names off the list on your phone, and add walk-ins by name.",
+  },
+  {
+    term: "Keep the list",
+    detail: "Download each date’s roster as a CSV.",
+  },
+];
+
+// What /organize says to someone who has no events to manage: a visitor who is not signed in, or
+// an account before its first event.
+export function OrganizePitch({ signedIn }: { signedIn: boolean }) {
+  return (
+    <>
+      <h1 className="type-title">Run something free? List it here.</h1>
+      <p className="mt-4 type-prose">
+        For run clubs, park yoga, tai chi circles and anyone else leading a free event in New York
+        City. Listing costs nothing, and so does showing up.
+      </p>
+      <div className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
+        {signedIn ? (
+          <Link href="/organize/new" className={buttonVariants()}>
+            List your first event
+          </Link>
+        ) : (
+          <>
+            <Link href={`/sign-in?next=${NEXT}`} className={buttonVariants()}>
+              Sign in to list an event
+            </Link>
+            <Link href={`/sign-up?next=${NEXT}`} className="self-start py-2 link sm:self-auto">
+              Create an account
+            </Link>
+          </>
+        )}
+      </div>
+      <dl className="mt-10 border-t-2 border-ink sm:mt-12">
+        {WHAT_YOU_GET.map(({ term, detail }) => (
+          <div key={term} className="grid gap-1 border-b border-rule py-5 sm:grid-cols-3 sm:gap-8">
+            <dt className="type-subhead">{term}</dt>
+            <dd className="text-muted-foreground sm:col-span-2">{detail}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-6 text-sm text-muted-foreground">
+        Events here must be free to attend. There is no way to charge, and we take no payments.
+      </p>
+    </>
+  );
+}

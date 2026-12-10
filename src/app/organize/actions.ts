@@ -36,7 +36,7 @@ const LABEL: Record<string, string> = {
   borough: "Borough",
   ages: "Ages",
   whatToBring: "What to bring",
-  capacity: "Capacity",
+  capacity: "Spots",
   day: "Date",
   startTime: "Start",
   endTime: "End",

@@ -9,14 +9,11 @@ import type { EventPage } from "@/lib/events/schema";
 export function EditEventView({ id, event }: { id: string; event: EventPage }) {
   return (
     <>
-      <Link
-        href={`/organize/events/${id}`}
-        className="text-sm font-semibold text-primary underline underline-offset-4"
-      >
+      <Link href={`/organize/events/${id}`} className="-my-2 inline-block py-2 text-sm link">
         Back to {event.title}
       </Link>
-      <h1 className="display mt-3 text-4xl sm:text-5xl">Edit details</h1>
-      <div className="mt-8">
+      <h1 className="mt-3 type-title">Edit details</h1>
+      <div className="mt-8 max-w-xl sm:mt-10">
         <ActionForm action={updateDetailsAction.bind(null, id)} submit="Save changes">
           <EventFields event={event} />
         </ActionForm>
