@@ -80,7 +80,7 @@ export default function EventMapCanvas({
       if (many) button.textContent = String(pin.listings.length);
       button.setAttribute(
         "aria-label",
-        many ? `${pin.listings.length} listings at this location` : pin.listings[0]!.title,
+        many ? `${pin.listings.length} events at this location` : pin.listings[0]!.title,
       );
       button.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -115,7 +115,7 @@ export default function EventMapCanvas({
       link.href = boroughHrefs[borough] ?? "/";
       link.className = "map-badge";
       link.textContent = `+${count}`;
-      const label = `${count} in ${borough} without an exact location. Show ${borough} listings.`;
+      const label = `${count} in ${borough} without an exact location. Show ${borough} events.`;
       link.title = label;
       link.setAttribute("aria-label", label);
       markers.push(new Marker({ element: link }).setLngLat(BOROUGH_LABEL[borough]).addTo(map));
@@ -143,13 +143,13 @@ export default function EventMapCanvas({
 
   return (
     <>
-      <div ref={containerRef} className="h-72 w-full border border-rule map-warm" />
+      <div ref={containerRef} className="map-frame w-full border border-rule map-warm" />
       <p
         ref={failureRef}
         hidden
         className="border border-dashed border-input p-3 text-sm text-muted-foreground"
       >
-        The map could not load here. Every listing is still in the list.
+        The map could not load here. Every event is still in the list.
       </p>
     </>
   );

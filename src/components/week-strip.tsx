@@ -26,20 +26,31 @@ export function WeekStrip({
             href={toggleHref(filters, "day", day)}
             aria-label={`${longDay(day)}, ${sessions.length} ${sessions.length === 1 ? "event" : "events"}`}
             aria-current={selected ? "date" : undefined}
-            className={`relative flex min-h-28 flex-col gap-2 border-l border-rule px-2 pt-3 pb-3 first:border-l-0 sm:px-3 ${
-              selected ? "bg-card" : "hover:bg-accent/60"
+            className={`group relative flex min-h-24 flex-col gap-2 border-l border-rule px-2 py-3 transition-colors duration-150 first:border-l-0 focus-visible:z-10 active:bg-accent sm:min-h-28 sm:px-3 ${
+              selected ? "bg-card" : "hover:bg-accent"
             }`}
           >
-            {selected && (
-              <span className="absolute inset-x-0 top-0 h-1 bg-primary" aria-hidden="true" />
-            )}
+            {/* The red bar of the selected day. On the other days it is drawn in from the left when
+                the day is pointed at, focused or pressed: a preview of what choosing it does. */}
+            <span
+              aria-hidden="true"
+              className={`absolute inset-x-0 top-0 h-1 origin-left bg-primary transition-transform duration-200 ease-out ${
+                selected
+                  ? ""
+                  : "scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100 group-active:scale-x-100"
+              }`}
+            />
             <span className="text-xs font-semibold text-muted-foreground">
               {i === 0 ? "Today" : weekdayShort(day)}
             </span>
-            <span className="display text-3xl sm:text-4xl">{dayNumber(day)}</span>
+            <span
+              className={sessions.length > 0 ? "type-figure" : "type-figure text-muted-foreground"}
+            >
+              {dayNumber(day)}
+            </span>
             <span className="mt-auto flex flex-wrap gap-1" aria-hidden="true">
               {sessions.map((s) => (
-                <span key={`${s.source}-${s.key}`} className="size-2 bg-primary" />
+                <span key={`${s.source}-${s.key}`} className="size-2 bg-ink" />
               ))}
             </span>
           </Link>

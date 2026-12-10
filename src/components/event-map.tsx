@@ -8,7 +8,9 @@ import type { MapData } from "@/lib/events/map";
 // allowed in a Client Component, which is why this wrapper exists.
 const Canvas = dynamic(() => import("./event-map-canvas"), {
   ssr: false,
-  loading: () => <div className="h-72 w-full border border-rule bg-muted" aria-hidden="true" />,
+  loading: () => (
+    <div className="map-frame w-full border border-rule bg-muted" aria-hidden="true" />
+  ),
 });
 
 export function EventMap(props: { data: MapData; boroughHrefs: Record<string, string> }) {

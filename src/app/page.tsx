@@ -10,17 +10,19 @@ import { load } from "@/server/db";
 import { upcoming } from "@/server/events/public";
 import { externalUpcoming } from "@/server/external-feed";
 
-import { Cover, DirectoryView } from "./directory-view";
+import { DirectoryShell, DirectoryView } from "./directory-view";
 
+// No title here: a layout's title template skips the page beside it, so a title set here would
+// lose the site name. The home page takes the layout's default, which carries it.
 export const metadata = {
-  title: "Free fitness events in New York City",
   description: "Find free fitness events and ongoing programs across the five boroughs.",
 };
 
-// The page frame renders instantly. The listings depend on today's date and the URL, so they stream in.
+// The page frame renders instantly: the cover, the search box and the empty rules of the list. The
+// listings depend on today's date and the URL, so they stream in.
 export default function Home(props: PageProps<"/">) {
   return (
-    <Suspense fallback={<Cover />}>
+    <Suspense fallback={<DirectoryShell />}>
       <Directory searchParams={props.searchParams} />
     </Suspense>
   );
@@ -53,6 +55,8 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
       directory={directory}
       map={buildMapData([...directory.dated, ...directory.ongoing])}
       today={nyToday()}
+      // A refused read must not be reported as "nothing is listed".
+      failed={native.status === "rejected" || external.status === "rejected"}
     />
   );
 }

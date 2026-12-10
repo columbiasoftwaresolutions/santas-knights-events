@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
 import { EventMap } from "@/components/event-map";
 import { FilterColumn, type Facet } from "@/components/filter-column";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WeekStrip } from "@/components/week-strip";
 import { addDays, longDay } from "@/lib/dates";
@@ -16,18 +16,33 @@ import { hrefFor } from "@/lib/events/params";
 import type { Filters } from "@/lib/events/schema";
 import { BOROUGHS } from "@/lib/listings/schema";
 
+// The page under the cover. The space above the organizer band is the page end.
+const MAIN = "shell flex-1 pt-6 pb-16 sm:pt-8 sm:pb-24";
+// The list beside the map. The search box in the cover sits on the same columns.
+const COLUMNS = "grid events-grid gap-10 lg:gap-12";
+
 // The dark cover under the site header. It ends in a torn paper edge, like the main site.
-export function Cover({ children }: { children?: ReactNode }) {
+function Cover({ children }: { children?: ReactNode }) {
   return (
-    <div className="bg-cover text-cover-foreground">
-      <div className="mx-auto w-full max-w-6xl px-5 pt-6 pb-8">
-        <h1 className="display max-w-3xl text-5xl sm:text-7xl">Free fitness in New York City</h1>
+    <div className="bg-cover text-cover-foreground on-cover">
+      <div className="shell pt-6 pb-8 sm:pt-8">
+        <h1 className="max-w-4xl type-display">
+          <span className="swash">Free</span> fitness in New York City
+        </h1>
+        {/* Not on a phone: the first listing has to stay on the first screen. One line beside the
+            one-line headline on a desktop; two even lines where the headline also takes two. */}
+        <p className="mt-4 hidden max-w-4xl text-balance text-cover-foreground/80 sm:block">
+          Run clubs, park yoga, tai chi and more. Free means free, and we quote the source that says
+          so.
+        </p>
         {children}
       </div>
+      {/* The headline's line height is not a whole number of pixels, so the cover can end between
+          two. The edge sits 1px low and covers the seam; the paper under it is the same colour. */}
       <svg
         viewBox="0 0 1440 28"
         preserveAspectRatio="none"
-        className="block h-5 w-full text-background"
+        className="relative top-px block h-5 w-full text-background"
         aria-hidden="true"
       >
         <path
@@ -39,18 +54,83 @@ export function Cover({ children }: { children?: ReactNode }) {
   );
 }
 
-// The directory as a visitor sees it: the search, the week, the filters, the timeline and the map.
-// `today` is the New York date the listings were read on.
+// The search box, as wide as the list under it. Without `filters` it is the box of the loading
+// page: nothing typed yet and no filters to carry along.
+function SearchForm({ filters }: { filters?: Filters }) {
+  return (
+    <div className={`mt-6 sm:mt-8 ${COLUMNS}`}>
+      <search>
+        <form action="/" className="flex w-full gap-3">
+          {Object.entries(filters ?? {}).map(([k, v]) =>
+            v && k !== "q" ? <input key={k} type="hidden" name={k} value={v} /> : null,
+          )}
+          <div className="flex-1">
+            <Input
+              name="q"
+              defaultValue={filters?.q}
+              placeholder="Yoga, Harlem, run club"
+              aria-label="Search events"
+            />
+          </div>
+          <Button type="submit">Search</Button>
+        </form>
+      </search>
+    </div>
+  );
+}
+
+// What a visitor sees until the listings arrive: the real cover and search box, then the week
+// strip, the filter row and the map drawn as empty rules at their final sizes, so nothing jumps
+// when the listings replace them. The page is a screen tall, which keeps the footer out of sight.
+export function DirectoryShell() {
+  return (
+    <>
+      <Cover>
+        <SearchForm />
+      </Cover>
+      <main className={`min-h-dvh ${MAIN}`} aria-busy="true">
+        <div className={COLUMNS}>
+          <div className="min-w-0">
+            <div className="grid grid-cols-7 border-y-2 border-ink" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, i) => (
+                <span
+                  key={i}
+                  className="min-h-24 border-l border-rule first:border-l-0 sm:min-h-28"
+                />
+              ))}
+            </div>
+            <div className="border-b border-rule py-3" aria-hidden="true">
+              <span className="block h-5" />
+            </div>
+            <p className="mt-2 py-2 text-sm text-muted-foreground">Loading this week…</p>
+          </div>
+          <div className="hidden lg:block" aria-hidden="true">
+            <div className="border-t-2 border-ink pt-3">
+              <span className="block h-4" />
+            </div>
+            <div className="mt-3 map-frame w-full border border-rule bg-muted" />
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
+
+// The directory as a visitor sees it: the search, the week, the filters, the timeline and the map,
+// then the invitation to organizers. `today` is the New York date the listings were read on.
+// `failed` says a read was refused, so an empty list is not reported as "nothing is listed".
 export function DirectoryView({
   filters,
   directory,
   map,
   today,
+  failed = false,
 }: {
   filters: Filters;
   directory: ReturnType<typeof buildDirectory>;
   map: MapData;
   today: string;
+  failed?: boolean;
 }) {
   const { dated, week, ongoing, counts } = directory;
 
@@ -87,132 +167,148 @@ export function DirectoryView({
         Skip to results
       </a>
       <Cover>
-        <search>
-          <form action="/" className="mt-6 flex w-full max-w-md gap-2">
-            {Object.entries(filters).map(([k, v]) =>
-              v && k !== "q" ? <input key={k} type="hidden" name={k} value={v} /> : null,
-            )}
-            <div className="flex-1">
-              <Input
-                name="q"
-                defaultValue={filters.q}
-                placeholder="Yoga, Harlem, running"
-                aria-label="Search events"
-              />
-            </div>
-            <Button type="submit">Search</Button>
-          </form>
-        </search>
+        <SearchForm filters={filters} />
       </Cover>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-16">
-        <div className="grid events-grid gap-10">
-          <section id="results" aria-label="Events" tabIndex={-1} className="min-w-0">
+      <main className={MAIN}>
+        <div className={COLUMNS}>
+          <section id="results" aria-label="Events" tabIndex={-1} className="min-w-0 scroll-mt-4">
             <h2 className="sr-only">Events</h2>
 
-            <div>
-              <WeekStrip listings={week} filters={filters} />
-            </div>
-
-            <details className="group mt-4" open={hasFilters}>
-              <summary className="flex cursor-pointer items-baseline justify-between gap-3 border-y-2 border-ink py-2 marker:content-none">
-                <span className="font-heading text-base font-bold">Filters</span>
+            {/* The strip's bottom rule is the top of the filter row: one block of controls. */}
+            <WeekStrip listings={week} filters={filters} />
+            <details className="group" open={hasFilters}>
+              <summary className="group/summary flex items-baseline justify-between gap-3 border-b border-rule py-3">
+                <span className="type-label">Filters</span>
                 {hasFilters && (
                   <span className="min-w-0 truncate text-sm text-muted-foreground">
                     {filterSummary(filters)}
                   </span>
                 )}
-                <span className="ml-auto text-sm font-semibold" aria-hidden="true">
+                <span
+                  className="ml-auto text-sm font-semibold decoration-2 underline-offset-4 group-hover/summary:underline group-active/summary:underline"
+                  aria-hidden="true"
+                >
                   <span className="group-open:hidden">Show</span>
                   <span className="hidden group-open:inline">Hide</span>
                 </span>
               </summary>
-              <div className="pt-5">
+              <div className="pt-5 pb-2">
                 <FilterColumn facets={facets} filters={filters} idPrefix="f" />
               </div>
             </details>
 
-            <p className="mt-4 text-sm text-muted-foreground">
-              {dated.length} {dated.length === 1 ? "event" : "events"}{" "}
-              {filters.day ? "on this day" : "this week"}
-              {ongoing.length > 0 && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <a href="#ongoing" className="underline underline-offset-4">
-                    {ongoing.length} ongoing {ongoing.length === 1 ? "program" : "programs"}
-                  </a>
-                </>
-              )}
-              {map.placed > 0 && (
-                <span className="lg:hidden">
-                  {" "}
-                  ·{" "}
-                  <a href="#map" className="underline underline-offset-4">
-                    Map
-                  </a>
-                </span>
-              )}
-              {hasFilters && (
-                <>
-                  {" "}
-                  <Link
-                    href="/"
-                    className="font-semibold text-primary underline underline-offset-4"
-                  >
-                    Clear filters
-                  </Link>
-                </>
-              )}
-            </p>
-            {dated.length === 0 ? (
-              <EmptyState filters={filters} />
-            ) : (
-              [...byDay.entries()].map(([day, rows]) => (
-                <section key={day} className="relative mt-8 pl-6">
-                  <span className="absolute top-3 left-0 size-2 bg-ink" aria-hidden="true" />
-                  <span
-                    className="absolute top-7 bottom-0 left-1 border-l border-dashed border-rule"
-                    aria-hidden="true"
-                  />
-                  <h3 className="sticky top-0 z-10 bg-background py-1 font-heading text-lg font-bold">
-                    {dayLead(day) && <span className="mr-2">{dayLead(day)}</span>}
-                    <span className={dayLead(day) ? "font-normal text-muted-foreground" : ""}>
-                      {longDay(day)}
-                    </span>
-                  </h3>
-                  <ul className="mt-2 flex flex-col gap-3">
-                    {rows.map((l) => (
-                      <EventCard key={`${l.source}-${l.key}`} event={l} />
-                    ))}
-                  </ul>
-                </section>
-              ))
+            {/* With nothing listed and nothing filtered, the empty state says it once. */}
+            {(dated.length > 0 || hasFilters) && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {dated.length} {dated.length === 1 ? "event" : "events"}{" "}
+                {filters.day ? "on this day" : "this week"}
+                {ongoing.length > 0 && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <a href="#ongoing" className="inline-block py-2 link">
+                      {ongoing.length} ongoing {ongoing.length === 1 ? "program" : "programs"}
+                    </a>
+                  </>
+                )}
+                {map.placed > 0 && (
+                  <span className="lg:hidden">
+                    {" "}
+                    ·{" "}
+                    <a href="#map" className="inline-block py-2 link">
+                      Map
+                    </a>
+                  </span>
+                )}
+                {hasFilters && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <Link href="/" className="inline-block py-2 link">
+                      Clear filters
+                    </Link>
+                  </>
+                )}
+              </p>
             )}
-            <section id="ongoing" className="mt-10">
-              <h3 className="font-heading text-lg font-bold">Ongoing programs</h3>
-              {ongoing.length > 0 ? (
-                <ul className="mt-2 flex flex-col gap-3">
+            {failed && (dated.length > 0 || hasFilters) && (
+              <p className="text-sm text-muted-foreground">
+                Some events could not be loaded just now.
+              </p>
+            )}
+
+            {dated.length === 0 ? (
+              <EmptyState filters={filters} failed={failed} otherDays={week.length > 0} />
+            ) : (
+              [...byDay.entries()].map(([day, rows], index) => {
+                const lead = dayLead(day);
+                return (
+                  // Days are the chapters of the list: 48px apart, each opened by one ink rule.
+                  <section key={day} className={index === 0 ? "mt-4" : "mt-8 sm:mt-12"}>
+                    <h3 className="sticky top-0 z-10 flex flex-wrap items-baseline gap-x-3 border-b-2 border-ink bg-background py-2 before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:bg-background">
+                      {lead && <span className="type-heading">{lead}</span>}
+                      <span className={lead ? "text-muted-foreground" : "type-heading"}>
+                        {longDay(day)}
+                      </span>
+                    </h3>
+                    <ul>
+                      {rows.map((l) => (
+                        <EventCard key={`${l.source}-${l.key}`} event={l} />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })
+            )}
+
+            {ongoing.length > 0 && (
+              <section id="ongoing" className="mt-12 scroll-mt-4 sm:mt-16">
+                <h3 className="type-heading">Ongoing programs</h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  No set date. Check the schedule before you go.
+                </p>
+                <ul className="mt-3 border-t-2 border-ink">
                   {ongoing.map((event) => (
                     <EventCard key={event.key} event={event} />
                   ))}
                 </ul>
-              ) : (
-                <p className="mt-2 text-sm text-muted-foreground">No ongoing programs found.</p>
-              )}
-            </section>
+              </section>
+            )}
           </section>
 
           <aside id="map" className="scroll-mt-4">
             <div className="lg:sticky lg:top-4">
-              <h2 className="font-heading text-base font-bold">On the map</h2>
-              <div className="mt-2">
+              <h2 className="border-t-2 border-ink pt-3 type-label">On the map</h2>
+              <div className="mt-3">
                 <EventMap data={map} boroughHrefs={boroughHrefs} />
               </div>
             </div>
           </aside>
         </div>
       </main>
+
+      {/* The one red field on the site. It closes the list, where someone who read the whole week
+          and thought "my club should be here" is standing. */}
+      <section
+        aria-labelledby="organize-band"
+        className="bg-primary text-primary-foreground on-primary"
+      >
+        <div className="shell flex flex-wrap items-end justify-between gap-6 py-12 sm:py-16">
+          <div>
+            <h2 id="organize-band" className="type-title">
+              Run a free event? List it here.
+            </h2>
+            <p className="mt-3 max-w-prose">
+              Set how many can come, keep a waitlist, and check people in at the door with the code
+              on their ticket.
+            </p>
+          </div>
+          <Link href="/organize/new" className={buttonVariants({ variant: "paper" })}>
+            List an event
+          </Link>
+        </div>
+      </section>
     </>
   );
 }
