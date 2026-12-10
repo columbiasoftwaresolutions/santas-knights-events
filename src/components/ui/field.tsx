@@ -43,7 +43,8 @@ function FieldError({ className, children, ...props }: React.ComponentProps<"p">
   )
 }
 
-// Related fields under one short heading, set off from the section before it:
+// Related fields under one short heading, set off from the group before it by a 2px ink rule
+// with twice the gap above it that fields have between them:
 //
 //   <FieldSet legend="Place">…fields…</FieldSet>
 function FieldSet({
@@ -55,10 +56,13 @@ function FieldSet({
   return (
     <fieldset
       data-slot="field-set"
-      className={cn("flex flex-col gap-5 border-t border-rule pt-6 first:border-t-0 first:pt-0", className)}
+      className={cn(
+        "mt-5 flex flex-col gap-5 border-t-2 border-ink pt-4 first:mt-0 first:border-t-0 first:pt-0",
+        className
+      )}
       {...props}
     >
-      <legend className="float-left mb-1 w-full font-heading text-lg font-bold">{legend}</legend>
+      <legend className="float-left mb-1 w-full type-subhead">{legend}</legend>
       {children}
     </fieldset>
   )
