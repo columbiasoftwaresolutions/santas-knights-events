@@ -21,33 +21,43 @@ export function FilterColumn({
 }) {
   return (
     <div className="grid gap-7 sm:grid-cols-2">
-      {facets.map((f) => (
-        <section key={f.key} aria-labelledby={`${idPrefix}-${f.key}`}>
-          <h2 id={`${idPrefix}-${f.key}`} className="font-heading text-base font-bold">
-            {f.title}
-          </h2>
-          <ul className="mt-2 border-t-2 border-ink">
-            {f.options.map((o) => {
-              const on = (filters[f.key] ?? "") === o.value;
-              return (
-                <li key={o.value} className="border-b border-rule">
-                  <Link
-                    href={toggleHref(filters, f.key, o.value)}
-                    aria-current={on ? "true" : undefined}
-                    className="flex items-baseline justify-between gap-3 py-1.5 text-sm hover:text-primary"
-                  >
-                    <span className={`flex items-center gap-2 ${on ? "font-bold" : ""}`}>
-                      {on && <span className="size-2 bg-primary" aria-hidden="true" />}
-                      {o.label}
-                    </span>
-                    <span className="text-muted-foreground tabular-nums">{o.count}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      {facets
+        .filter((f) => f.options.length > 0)
+        .map((f) => (
+          <section key={f.key} aria-labelledby={`${idPrefix}-${f.key}`}>
+            <h2 id={`${idPrefix}-${f.key}`} className="type-label text-muted-foreground">
+              {f.title}
+            </h2>
+            <ul className="mt-2 border-t border-rule">
+              {f.options.map((o) => {
+                const on = (filters[f.key] ?? "") === o.value;
+                // An option that would come up empty is greyed, so the visitor knows before the tap.
+                // The group is named: the column sits inside the Filters disclosure, itself a group,
+                // and an unnamed one would underline every option when the panel is pointed at.
+                const empty = o.count === 0 && !on;
+                return (
+                  <li key={o.value} className="border-b border-rule">
+                    <Link
+                      href={toggleHref(filters, f.key, o.value)}
+                      aria-current={on ? "true" : undefined}
+                      className={`group/option flex items-baseline justify-between gap-3 py-2.5 text-sm sm:py-1.5 ${
+                        empty ? "text-muted-foreground" : ""
+                      }`}
+                    >
+                      <span className={`flex items-center gap-2 ${on ? "font-bold" : ""}`}>
+                        {on && <span className="size-2 bg-primary" aria-hidden="true" />}
+                        <span className="decoration-2 underline-offset-4 group-hover/option:underline group-active/option:underline">
+                          {o.label}
+                        </span>
+                      </span>
+                      <span className="text-muted-foreground">{o.count}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
     </div>
   );
 }
