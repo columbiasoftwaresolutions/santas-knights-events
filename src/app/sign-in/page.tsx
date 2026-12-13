@@ -8,6 +8,8 @@ export const metadata: Metadata = { title: "Sign in" };
 
 // Why the visitor was sent here, read from the page they go back to afterwards.
 function purpose(next: string) {
+  if (next.startsWith("/e/") && next.endsWith("#report"))
+    return "Sign in to report an event to Santa’s Knights.";
   if (next.startsWith("/e/")) return "Sign in to RSVP. You will come straight back to the event.";
   if (next.startsWith("/organize")) return "Sign in to list an event and run its door.";
   if (next.startsWith("/tickets")) return "Sign in to see your tickets and waitlists.";

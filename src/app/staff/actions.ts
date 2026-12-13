@@ -3,9 +3,10 @@
 import { refresh } from "next/cache";
 
 import type { FormState } from "@/components/organize/action-form";
+import type { EventDecision } from "@/lib/events/schema";
 import { requireAccount } from "@/server/auth";
 import { attempt, type ActionResult } from "@/server/db";
-import { reviewHost, setEventHidden } from "@/server/events/staff";
+import { moderateEvent, reviewHost } from "@/server/events/staff";
 
 function settle(result: ActionResult<unknown>): FormState {
   if (!result.ok) return { error: result.message.split("\n")[0] };
@@ -26,7 +27,11 @@ export async function reviewHostAction(
   );
 }
 
-export async function setEventHiddenAction(eventId: string, hidden: boolean): Promise<FormState> {
+export async function moderateEventAction(
+  eventId: string,
+  decision: EventDecision,
+  reportIds: string[],
+): Promise<FormState> {
   const account = await requireAccount("/staff");
-  return settle(await attempt(setEventHidden(account, eventId, hidden)));
+  return settle(await attempt(moderateEvent(account, eventId, decision, reportIds)));
 }

@@ -131,6 +131,16 @@ export const cancelActive = Effect.fn("cancelActive")(function* (where: Fragment
   `;
 });
 
+// The caller must authorize the organizer or moderator and hold the event lock in this transaction.
+export const cancelLockedEvent = Effect.fn("cancelLockedEvent")(function* (eventId: string) {
+  const sql = yield* SqlClient;
+  yield* offeringLocks(sql`o.event_id = ${eventId}`);
+  yield* sql`update app.events set status = 'cancelled' where id = ${eventId}`;
+  yield* cancelActive(
+    sql`offering_id in (select id from app.offerings where event_id = ${eventId})`,
+  );
+});
+
 export const meetingFields = (sql: SqlClient) => sql`
   to_char(m.starts_at at time zone e.timezone, 'YYYY-MM-DD') as day,
   to_char(m.starts_at at time zone e.timezone, 'HH24:MI') as "startTime",

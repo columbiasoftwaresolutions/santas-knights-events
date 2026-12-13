@@ -17,6 +17,7 @@ import { Closed, Invalid, NotFound } from "./errors";
 import { requireMember } from "./organizers";
 import {
   cancelActive,
+  cancelLockedEvent,
   counts,
   decode,
   eventPage,
@@ -209,11 +210,7 @@ export const cancelEvent = Effect.fn("cancelEvent")(function* (actor: Account, e
   yield* sql.withTransaction(
     Effect.gen(function* () {
       yield* managedEventLock(actor, sql`e.id = ${eventId}`);
-      yield* offeringLocks(sql`o.event_id = ${eventId}`);
-      yield* sql`update app.events set status = 'cancelled' where id = ${eventId}`;
-      yield* cancelActive(
-        sql`offering_id in (select id from app.offerings where event_id = ${eventId})`,
-      );
+      yield* cancelLockedEvent(eventId);
     }),
   );
 });

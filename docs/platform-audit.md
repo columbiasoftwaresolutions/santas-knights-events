@@ -1,5 +1,10 @@
 # Santa’s Knights platform audit · December 13, 2026
 
+> **MVP decision after this audit**
+> Hosts can publish immediately. The original host approval recommendation below is superseded.
+> Moderators review reports at `/staff`. Hiding an event or suspending its host now blocks roster
+> access and check-in, and puts tickets on hold. See [the moderation workflow](launch.md#review-reports).
+
 ## Pilot decision
 
 Keep the directory open for browsing. Invite a small group of known teachers to prepare drafts.

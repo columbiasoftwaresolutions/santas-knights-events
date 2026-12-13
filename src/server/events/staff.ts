@@ -1,11 +1,16 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
 
-import { StaffNote, type ReviewedHost } from "@/lib/events/schema";
+import {
+  EventDecision,
+  ModerationReason,
+  type EventStatus,
+  type ReviewedHost,
+} from "@/lib/events/schema";
 
 import type { Account } from "../auth";
-import { Forbidden, NotFound } from "./errors";
-import { decode, id } from "./queries";
+import { Closed, Forbidden, NotFound } from "./errors";
+import { cancelLockedEvent, decode, id, takenDown } from "./queries";
 
 export const isStaff = Effect.fn("isStaff")(function* (actor: Account) {
   const sql = yield* SqlClient;
@@ -36,6 +41,12 @@ export const hostsToReview = Effect.fn("hostsToReview")(function* (actor: Accoun
           'activity', e.activity, 'description', e.description, 'ages', e.ages,
           'place', concat_ws(', ', e.venue, e.address, e.city, e.borough),
           'status', e.status, 'hidden', e.hidden_at is not null,
+          'reports', coalesce((
+            select json_agg(json_build_object('id', r.id, 'reason', r.reason,
+              'day', to_char(r.created_at at time zone 'America/New_York', 'YYYY-MM-DD'))
+              order by r.created_at, r.id)
+            from app.event_reports r where r.event_id = e.id and r.decision_id is null
+          ), '[]'::json),
           'nextDay', to_char(next_date.starts_at at time zone e.timezone, 'YYYY-MM-DD'))
           order by next_date.starts_at, e.created_at desc, e.id)
         from app.events e cross join lateral (
@@ -60,7 +71,8 @@ export const reviewHost = Effect.fn("reviewHost")(function* (
   const sql = yield* SqlClient;
   yield* id(orgId);
   yield* requireStaff(actor);
-  const reason = decision === "suspended" ? yield* decode(StaffNote, note) : null;
+  yield* decode(Schema.Literals(["suspended", "reinstated"]), decision);
+  const reason = decision === "suspended" ? yield* decode(ModerationReason, note) : null;
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const changed = yield* sql`
@@ -77,25 +89,73 @@ export const reviewHost = Effect.fn("reviewHost")(function* (
   );
 });
 
-export const setEventHidden = Effect.fn("setEventHidden")(function* (
+// Reporting is open to any signed-in visitor who can see the event, even without an RSVP.
+export const reportEvent = Effect.fn("reportEvent")(function* (
   actor: Account,
-  eventId: string,
-  hidden: boolean,
+  slug: string,
+  reason: string,
 ) {
   const sql = yield* SqlClient;
-  yield* id(eventId);
+  const text = yield* decode(ModerationReason, reason);
+  return yield* sql.withTransaction(
+    Effect.gen(function* () {
+      const [event] = yield* sql<{ id: string }>`
+        select e.id from app.events e join app.organizations org on org.id = e.org_id
+        where e.slug = ${slug} and e.status in ('published', 'cancelled') and not ${takenDown(sql)}
+        for share of e, org
+      `;
+      if (!event) return yield* new NotFound();
+      const added = yield* sql`
+        insert into app.event_reports (event_id, reporter_id, reason)
+        values (${event.id}, ${actor.id}, ${text}) on conflict do nothing returning id
+      `;
+      return added.length > 0;
+    }),
+  );
+});
+
+export const moderateEvent = Effect.fn("moderateEvent")(function* (
+  actor: Account,
+  eventId: string,
+  decision: EventDecision,
+  reportIds: string[],
+) {
+  const sql = yield* SqlClient;
   yield* requireStaff(actor);
+  yield* id(eventId);
+  yield* decode(EventDecision, decision);
+  const reports = yield* decode(Schema.Array(Schema.String.check(Schema.isUUID())), reportIds);
   yield* sql.withTransaction(
     Effect.gen(function* () {
-      const [event] = yield* sql<{ org_id: string }>`
-      update app.events set hidden_at = case when ${hidden} then statement_timestamp() end
-      where id = ${eventId} returning org_id
-    `;
+      const [event] = yield* sql<{ org_id: string; status: EventStatus; hidden: boolean }>`
+        select org_id, status, hidden_at is not null as hidden from app.events
+        where id = ${eventId} and status <> 'draft' for update
+      `;
       if (!event) return yield* new NotFound();
-      yield* sql`
-      insert into app.staff_decisions (org_id, event_id, staff_id, decision)
-      values (${event.org_id}, ${eventId}, ${actor.id}, ${hidden ? "hidden" : "restored"})
-    `;
+
+      if (decision === "cancelled") {
+        if (event.status !== "published") return yield* new Closed();
+        yield* cancelLockedEvent(eventId);
+      } else if (decision === "hidden" || decision === "restored") {
+        const hide = decision === "hidden";
+        if (hide === event.hidden) return yield* new Closed();
+        yield* sql`
+          update app.events set hidden_at = case when ${hide} then statement_timestamp() end
+          where id = ${eventId}
+        `;
+      }
+
+      const [record] = yield* sql<{ id: string }>`
+        insert into app.staff_decisions (org_id, event_id, staff_id, decision)
+        values (${event.org_id}, ${eventId}, ${actor.id}, ${decision}) returning id
+      `;
+      // A moderator may have left the tab open. Keep reports that arrived since then in the queue.
+      const resolved = yield* sql`
+        update app.event_reports set decision_id = ${record!.id}
+        where event_id = ${eventId} and decision_id is null and id = any(${reports}::uuid[])
+        returning id
+      `;
+      if (decision === "dismissed" && !resolved.length) return yield* new Closed();
       return undefined;
     }),
   );

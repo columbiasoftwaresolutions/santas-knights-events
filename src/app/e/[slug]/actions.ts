@@ -7,6 +7,7 @@ import { requireAccount } from "@/server/auth";
 import { attempt, type ActionResult } from "@/server/db";
 import { eventBySlug } from "@/server/events/public";
 import { register } from "@/server/events/registrations";
+import { reportEvent } from "@/server/events/staff";
 
 type RsvpEntry = Pick<Ticket, "registrationId" | "attendeeName" | "status" | "meetings">;
 export type RsvpResult = ActionResult<RsvpEntry[]> | null;
@@ -57,4 +58,16 @@ export async function rsvp(
       meetings,
     })),
   };
+}
+
+export type ReportResult = ActionResult<boolean> | null;
+
+export async function report(
+  slug: string,
+  _previous: ReportResult,
+  form: FormData,
+): Promise<ReportResult> {
+  const actor = await requireAccount(`/e/${slug}#report`);
+  const reason = form.get("reason");
+  return attempt(reportEvent(actor, slug, typeof reason === "string" ? reason : ""));
 }

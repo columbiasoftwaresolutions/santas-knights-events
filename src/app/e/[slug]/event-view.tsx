@@ -9,8 +9,9 @@ import { eventHref } from "@/lib/events/params";
 import type { EventPage } from "@/lib/events/schema";
 import type { Account } from "@/server/auth";
 
-import { rsvp } from "./actions";
+import { report, rsvp } from "./actions";
 import { bookingDate, dateStatus, eventDates } from "./facts";
+import { ReportForm } from "./report-form";
 import { RsvpForm } from "./rsvp-form";
 
 // The frame of the event page, which shows before the event has loaded.
@@ -258,15 +259,29 @@ export function EventView({
           </div>
         )}
       </div>
-      <p className="mt-10 text-sm text-muted-foreground">
-        Not free, unsafe or wrong?{" "}
-        <a
-          href={`mailto:contact@santasknights.org?subject=${encodeURIComponent(`Problem with ${event.title} (${slug})`)}`}
-          className="inline-block py-2 link"
-        >
-          Report this event
-        </a>
-      </p>
+      <details className="mt-10 max-w-prose border-t border-rule pt-2">
+        <summary className="disclosure py-2 text-sm">Report this event</summary>
+        {account ? (
+          <ReportForm action={report.bind(null, slug)} />
+        ) : (
+          <p className="text-sm">
+            <Link
+              href={`/sign-in?next=${encodeURIComponent(`${returnTo}#report`)}`}
+              className="inline-block py-2 link"
+            >
+              Sign in to report
+            </Link>{" "}
+            or{" "}
+            <a
+              href={`mailto:contact@santasknights.org?subject=${encodeURIComponent(`Problem with ${event.title} (${slug})`)}`}
+              className="inline-block py-2 link"
+            >
+              email Santa’s Knights
+            </a>
+            .
+          </p>
+        )}
+      </details>
     </>
   );
 }

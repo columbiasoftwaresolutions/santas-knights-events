@@ -42,7 +42,9 @@ const optionalText = (max: number) =>
 
 export const PersonName = trimmed(80);
 export const OrganizationName = trimmed(80);
-export const StaffNote = trimmed(500);
+export const ModerationReason = trimmed(500);
+export const EventDecision = Schema.Literals(["dismissed", "hidden", "restored", "cancelled"]);
+export type EventDecision = typeof EventDecision.Type;
 // null means unlimited.
 export const Capacity = Schema.NullOr(
   Schema.Int.check(Schema.makeFilter((n: number) => (n >= 1 && n <= 10_000) || "Use 1 to 10,000")),
@@ -219,6 +221,7 @@ export interface ReviewedHost {
     status: EventStatus;
     hidden: boolean;
     nextDay: string | null;
+    reports: { id: string; reason: string; day: string }[];
   }[];
 }
 

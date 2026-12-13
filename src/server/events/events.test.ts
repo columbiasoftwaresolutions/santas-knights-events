@@ -20,7 +20,7 @@ import {
 import { addMember, listMembers, myOrganizations } from "./organizers";
 import { eventBySlug, upcoming } from "./public";
 import { cancelRegistration, myTickets, register, ticketByCode } from "./registrations";
-import { hostsToReview, reviewHost, setEventHidden } from "./staff";
+import { hostsToReview, moderateEvent, reportEvent, reviewHost } from "./staff";
 import { account, date, fixture, newEvent, staffAccount, testDatabase } from "./test-support";
 
 const { db, run, setup, close } = testDatabase();
@@ -157,6 +157,94 @@ it("lets a family sign up as soon as a first-time host publishes", async () => {
   const { id, slug, offering } = await run(fixture());
   expect((await run(eventBySlug(slug))).id).toBe(id);
   expect((await run(register(family, [offering.id], ["Child"])))[0]?.status).toBe("confirmed");
+});
+
+it("keeps reported events live, counts each account once and only dismisses reports staff saw", async () => {
+  const { id, slug, offering } = await run(fixture());
+  const staff = await run(staffAccount());
+  const family = await run(account("family"));
+  const neighbor = await run(account("neighbor"));
+  const reports = async () =>
+    (await run(hostsToReview(staff)))
+      .flatMap((host) => host.events)
+      .find((event) => event.id === id)!.reports;
+  await expect(run(reportEvent(family, slug, "  "))).rejects.toMatchObject({ _tag: "Invalid" });
+  await run(reportEvent(family, slug, "  Wrong location  "));
+  await run(reportEvent(family, slug, "Wrong location"));
+  const seen = await reports();
+  expect(seen.map((report) => report.reason)).toEqual(["Wrong location"]);
+  await run(reportEvent(neighbor, slug, "Fee required"));
+  expect((await run(eventBySlug(slug))).id).toBe(id);
+  expect((await run(register(family, [offering.id], ["Guest"])))[0]?.status).toBe("confirmed");
+  await run(
+    moderateEvent(
+      staff,
+      id,
+      "dismissed",
+      seen.map((report) => report.id),
+    ),
+  );
+  expect((await reports()).map((report) => report.reason)).toEqual(["Fee required"]);
+  await run(reportEvent(family, slug, "Class moved again"));
+  expect(await reports()).toHaveLength(2);
+});
+
+it("limits reports to public pages and keeps reservations intact during a takedown", async () => {
+  const { id, slug, owner, offering, meetingId } = await run(fixture(newEvent(), false));
+  const staff = await run(staffAccount());
+  const family = await run(account("visitor"));
+  await expect(run(reportEvent(family, slug, "Draft"))).rejects.toMatchObject({ _tag: "NotFound" });
+  await run(publishEvent(owner, id));
+  const [guest] = await run(register(family, [offering.id], ["Guest"]));
+  await run(reportEvent(family, slug, "Wrong time"));
+  const event = async () =>
+    (await run(hostsToReview(staff)))
+      .flatMap((host) => host.events)
+      .find((entry) => entry.id === id)!;
+  await run(
+    moderateEvent(
+      staff,
+      id,
+      "hidden",
+      (await event()).reports.map((report) => report.id),
+    ),
+  );
+  expect((await event()).reports).toHaveLength(0);
+  await expect(run(eventBySlug(slug))).rejects.toMatchObject({ _tag: "NotFound" });
+  await expect(run(reportEvent(family, slug, "Hidden"))).rejects.toMatchObject({
+    _tag: "NotFound",
+  });
+  await expect(run(publishEvent(owner, id))).rejects.toMatchObject({ _tag: "Closed" });
+  await expect(run(register(family, [offering.id], ["Other"]))).rejects.toMatchObject({
+    _tag: "Closed",
+  });
+  await expect(
+    run(setCheckIn(owner, guest!.registrationId, meetingId, true)),
+  ).rejects.toMatchObject({ _tag: "Closed" });
+  expect((await run(ticketByCode(guest!.code))).event.hidden).toBe(true);
+  await run(moderateEvent(staff, id, "restored", []));
+  expect((await run(eventBySlug(slug))).status).toBe("published");
+  expect(await run(ticketByCode(guest!.code))).toMatchObject({
+    status: "confirmed",
+    event: { hidden: false },
+  });
+});
+
+it("lets staff permanently cancel both confirmed and waitlisted tickets even after hiding", async () => {
+  const { owner, id, slug, offering } = await run(fixture());
+  const staff = await run(staffAccount());
+  const family = await run(account("visitor"));
+  await run(register(family, [offering.id], ["First", "Second"]));
+  await run(moderateEvent(staff, id, "hidden", []));
+  await run(moderateEvent(staff, id, "cancelled", []));
+  expect((await run(myTickets(family))).map((ticket) => ticket.status)).toEqual([
+    "cancelled",
+    "cancelled",
+  ]);
+  await expect(run(eventBySlug(slug))).rejects.toMatchObject({ _tag: "NotFound" });
+  await run(moderateEvent(staff, id, "restored", []));
+  expect((await run(eventBySlug(slug))).status).toBe("cancelled");
+  await expect(run(publishEvent(owner, id))).rejects.toMatchObject({ _tag: "Closed" });
 });
 
 it("takes a suspended host offline, warns ticket holders and closes the sign-up list", async () => {
@@ -340,7 +428,7 @@ it("refuses every organizer operation to a nonmember", async () => {
     // Staff only. Even hosts cannot reverse a moderation decision.
     hostsToReview: hostsToReview(outsider),
     reviewHost: reviewHost(owner, orgId, "reinstated", ""),
-    setEventHidden: setEventHidden(owner, id, false),
+    moderateEvent: moderateEvent(owner, id, "restored", []),
   } satisfies Record<string, Effect.Effect<unknown, unknown, SqlClient>>;
   for (const [name, operation] of Object.entries<Effect.Effect<unknown, unknown, SqlClient>>(
     operations,

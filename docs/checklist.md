@@ -43,7 +43,8 @@ Drafts are private. Every host can publish immediately.
 - [x] Suspend a host or hide one event. Tickets go on hold and the sign-up list closes
 - [ ] Waiver and emergency contact at sign-up, with parent or guardian consent for minors
 - [ ] Enforce an age range when an event sets one
-- [x] "Report this event" on organizer events (opens an email to Santa's Knights)
+- [x] Signed-in visitors can report organizer events. Staff can dismiss reports, hide a page or cancel an event permanently.
+- [ ] Notify staff of new reports by email
 - [ ] The same on imported listings
 - [ ] Hide or restore an imported listing from the staff page
 

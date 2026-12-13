@@ -27,6 +27,21 @@ insert into app.staff (user_id) select id from auth.users where email = 'person@
 To remove someone: `delete from app.staff where user_id = '…'`.
 Their past decisions stay in `app.staff_decisions`.
 
+## Review reports
+
+New hosts publish immediately. Signed-in visitors can report an event from its public page.
+Check `/staff` for flagged events. Reporting leaves the page and sign-ups live. Signed-out
+visitors can also email Santa's Knights directly. Email does not enter the queue.
+
+- Dismiss reports to leave the event unchanged.
+- Hide a page to pause sign-ups and check-in while keeping reservations. Restore it to resume.
+- Cancel an event to cancel all dates, tickets and waitlist places permanently. A visible page
+  keeps a cancellation notice. A hidden page stays offline.
+- Suspend a host to take all of that host's events offline.
+
+Only staff can read reports in the app. Decisions are logged. Contact families separately
+when needed, since the app sends no notifications.
+
 ## Before inviting families
 
 - **Email.** There is no password reset, no email confirmation, and no notice when a class is
