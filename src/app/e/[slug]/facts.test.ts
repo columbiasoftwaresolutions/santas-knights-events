@@ -104,6 +104,12 @@ describe("the line a shared link shows", () => {
     expect(line).not.toContain(" ");
   });
 
+  it("previews the linked class time without substituting a different session", () => {
+    const series = { ...event, offerings: [...event.offerings, offering([meeting("2026-12-19")])] };
+    expect(shareDescription(series, "2026-12-19")).toContain("December 19");
+    expect(shareDescription(series, "gone")).not.toContain("December 16");
+  });
+
   it("says a cancelled event is cancelled and gives no date to turn up for", () => {
     const line = shareDescription({ ...event, status: "cancelled" });
     expect(line).toMatch(/cancelled/i);

@@ -18,12 +18,15 @@ const getEvent = cache(async (slug: string) => {
 // and where. A page's openGraph replaces the layout's whole object, so the site name and the
 // share image are carried over from it.
 export async function generateMetadata(
-  { params }: PageProps<"/e/[slug]">,
+  { params, searchParams }: PageProps<"/e/[slug]">,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const { slug } = await params;
-  const [event, site] = await Promise.all([getEvent(slug), parent]);
-  const description = shareDescription(event);
+  const [event, site, { meeting }] = await Promise.all([getEvent(slug), parent, searchParams]);
+  const description = shareDescription(
+    event,
+    event.booking === "each_date" && typeof meeting === "string" ? meeting : undefined,
+  );
   return {
     title: event.title,
     description,

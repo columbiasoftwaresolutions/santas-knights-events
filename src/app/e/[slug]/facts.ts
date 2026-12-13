@@ -60,13 +60,17 @@ export function shareDescription(
     EventPage,
     "activity" | "organizer" | "venue" | "borough" | "city" | "status" | "offerings"
   >,
+  meetingId?: string,
 ): string {
   const activity = event.activity === "Other" ? "event" : event.activity.toLowerCase();
   const where = [event.venue, event.borough ?? event.city].filter(Boolean).join(", ");
   if (event.status === "cancelled") {
     return `Cancelled: ${activity} with ${event.organizer} · ${where}`;
   }
-  const next = eventDates(event).find(toCome);
+  const dates = eventDates(event);
+  const next = meetingId
+    ? dates.find((date) => date.meeting.id === meetingId && toCome(date))
+    : dates.find(toCome);
   return [
     `Free ${activity} with ${event.organizer}`,
     next && `${longDay(next.meeting.day)}, ${timeRange(next.meeting.startTime, null)}`,
