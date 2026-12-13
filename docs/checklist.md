@@ -12,6 +12,8 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 `/organize/events/[id]`, edit details `/organize/events/[id]/edit`, door
 `/organize/door/[meetingId]`, scanned ticket `/check-in/[code]`.
 
+Staff: review hosts `/staff`.
+
 ## Accounts
 
 - [x] Email and password sign-up and sign-in
@@ -36,13 +38,16 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 
 ## Trust and safety
 
-Anyone can create and publish an event today, and many classes are for teens and older adults.
+Anyone can draft an event, but a new host's events stay private until staff approve the host.
 
-- [ ] Approve a new host before their first event shows publicly
+- [x] Approve a new host before their first event shows publicly
+- [x] Suspend a host or hide one event. Tickets then show as cancelled and the sign-up list closes
+- [ ] Tell staff when a host is waiting. Needs: email sending
 - [ ] Waiver and emergency contact at sign-up, with parent or guardian consent for minors
 - [ ] Enforce an age range when an event sets one
-- [ ] "Report a problem" on every listing: not free, ended, wrong place
-- [ ] Admin page to hide or restore a listing, event or host
+- [x] "Report this event" on organizer events (opens an email to Santa's Knights)
+- [ ] The same on imported listings
+- [ ] Hide or restore an imported listing from the staff page
 
 ## Finding events
 
