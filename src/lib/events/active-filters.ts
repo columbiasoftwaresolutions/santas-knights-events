@@ -15,6 +15,7 @@ export function activeFilters(filters: Filters): ActiveFilter[] {
   if (filters.borough) out.push({ key: "borough", label: filters.borough });
   if (filters.activity) out.push({ key: "activity", label: filters.activity });
   if (filters.day) out.push({ key: "day", label: shortDate(filters.day) });
+  if (filters.time) out.push({ key: "time", label: filters.time });
   return out;
 }
 

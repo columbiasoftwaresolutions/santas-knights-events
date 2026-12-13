@@ -13,7 +13,7 @@ import { activeFilters, filterSummary } from "@/lib/events/active-filters";
 import type { buildDirectory } from "@/lib/events/directory";
 import type { MapData } from "@/lib/events/map";
 import { hrefFor, toggleHref } from "@/lib/events/params";
-import type { Filters } from "@/lib/events/schema";
+import { TIMES, type Filters } from "@/lib/events/schema";
 import { BOROUGHS } from "@/lib/listings/schema";
 
 // The page under the cover. The space above the organizer band is the page end.
@@ -144,7 +144,21 @@ export function DirectoryView({
 }) {
   const { dated, week, ongoing, counts } = directory;
 
+  const periods = {
+    Morning: "Before noon",
+    Afternoon: "Noon to 5 pm",
+    Evening: "5 pm and later",
+  };
   const facets: Facet[] = [
+    {
+      key: "time",
+      title: "Start time",
+      options: TIMES.map((time) => ({
+        value: time,
+        label: periods[time],
+        count: counts.time[time],
+      })),
+    },
     {
       key: "borough",
       title: "Borough",
@@ -169,7 +183,6 @@ export function DirectoryView({
   const byDay = Map.groupBy(dated, (event) => event.day);
   const active = activeFilters(filters);
   const hasFilters = active.length > 0;
-  const onlyMartialArts = active.length === 1 && filters.activity === "Martial arts";
   const onlyOngoing = dated.length === 0 && ongoing.length > 0 && !filters.day;
 
   const dayLead = (day: string) =>
@@ -193,10 +206,12 @@ export function DirectoryView({
             <h2 className="sr-only">Events</h2>
 
             {/* The strip's bottom rule is the top of the filter row: one block of controls. */}
-            <WeekStrip listings={week} filters={filters} />
-            <details className="group" open={hasFilters && !onlyMartialArts}>
+            {!onlyOngoing && <WeekStrip listings={week} filters={filters} today={today} />}
+            <details className="group" key={hrefFor(filters)}>
               <summary className="group/summary flex items-baseline justify-between gap-3 border-b border-rule py-3">
-                <span className="type-label">Filters</span>
+                <span className="min-w-0 font-semibold">
+                  {hasFilters ? "Filters" : "Filter by time, borough or activity"}
+                </span>
                 {hasFilters && (
                   <span className="min-w-0 truncate text-sm text-muted-foreground">
                     {filterSummary(filters)}
@@ -218,9 +233,15 @@ export function DirectoryView({
             {/* With nothing listed and nothing filtered, the empty state says it once. */}
             {(dated.length > 0 || hasFilters || onlyOngoing) && (
               <p className="mt-2 text-sm text-muted-foreground">
-                {dated.length} {dated.length === 1 ? "event" : "events"}{" "}
-                {filters.day ? "on this day" : "this week"}
-                {ongoing.length > 0 && (
+                {onlyOngoing ? (
+                  "No confirmed dates this week"
+                ) : (
+                  <>
+                    {dated.length} {dated.length === 1 ? "event" : "events"}{" "}
+                    {filters.day ? "on this day" : "this week"}
+                  </>
+                )}
+                {ongoing.length > 0 && !onlyOngoing && (
                   <>
                     {" "}
                     ·{" "}
@@ -280,10 +301,13 @@ export function DirectoryView({
             )}
 
             {ongoing.length > 0 && (
-              <section id="ongoing" className="mt-12 scroll-mt-4 sm:mt-16">
+              <section
+                id="ongoing"
+                className={onlyOngoing ? "mt-4 scroll-mt-4" : "mt-12 scroll-mt-4 sm:mt-16"}
+              >
                 <h3 className="type-heading">Ongoing programs</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  No set date. Check the schedule before you go.
+                  Open a program to check its next class with the organizer.
                 </p>
                 <ul className="mt-3 border-t-2 border-ink">
                   {ongoing.map((event) => (

@@ -24,11 +24,21 @@ export function FilterColumn({
       {facets
         .filter((f) => f.options.length > 0)
         .map((f) => (
-          <section key={f.key} aria-labelledby={`${idPrefix}-${f.key}`}>
+          <section
+            key={f.key}
+            className={f.key === "time" ? "sm:col-span-2" : undefined}
+            aria-labelledby={`${idPrefix}-${f.key}`}
+          >
             <h2 id={`${idPrefix}-${f.key}`} className="type-label text-muted-foreground">
               {f.title}
             </h2>
-            <ul className="mt-2 border-t border-rule">
+            <ul
+              className={
+                f.key === "time"
+                  ? "mt-2 grid gap-x-4 border-t border-rule sm:grid-cols-3"
+                  : "mt-2 border-t border-rule"
+              }
+            >
               {f.options.map((o) => {
                 const on = (filters[f.key] ?? "") === o.value;
                 // An option that would come up empty is greyed, so the visitor knows before the tap.
@@ -40,7 +50,7 @@ export function FilterColumn({
                     <Link
                       href={toggleHref(filters, f.key, o.value)}
                       aria-current={on ? "true" : undefined}
-                      className={`group/option flex items-baseline justify-between gap-3 py-2.5 text-sm sm:py-1.5 ${
+                      className={`group/option flex items-baseline justify-between gap-3 py-3 text-sm ${
                         empty ? "text-muted-foreground" : ""
                       }`}
                     >

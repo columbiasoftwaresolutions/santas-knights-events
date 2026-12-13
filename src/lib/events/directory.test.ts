@@ -100,3 +100,18 @@ it("includes boxing and tai chi under martial arts while keeping narrower choice
   expect(find("Martial arts", "judo").dated).toHaveLength(1);
   expect(find("Martial arts", "Harlem").dated).toHaveLength(1);
 });
+
+it("filters by local start time without guessing when undated programs meet", () => {
+  const programs: ExternalEvent[] = [
+    { ...external, key: "lunch", startTime: "12:00", endTime: "13:00" },
+    { ...external, key: "after", startTime: "17:00", endTime: "18:00" },
+    { ...external, key: "later", day: "2026-11-13", startTime: "18:00", endTime: "19:00" },
+    { ...external, key: "unknown", day: null, startTime: null, endTime: null, scheduleText: null },
+  ];
+  const result = buildDirectory([native], programs, { time: "Evening", day: native.day });
+  expect(result.dated.map((event) => event.startTime)).toEqual(["17:00"]);
+  expect(result.week).toHaveLength(2);
+  expect(result.ongoing).toHaveLength(0);
+  expect(result.counts.time).toEqual({ Morning: 1, Afternoon: 1, Evening: 1 });
+  expect(result.counts.borough.Bronx).toBe(1);
+});

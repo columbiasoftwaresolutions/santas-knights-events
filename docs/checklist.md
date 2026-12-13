@@ -52,7 +52,7 @@ Anyone can create and publish an event today, and many classes are for teens and
 - [x] Map, with a per-borough count for listings without an exact place
 - [x] Imported listings show the source's own words on why they are free
 - [ ] Age filter (kids, teens, adults, older adults)
-- [ ] Time-of-day filter
+- [x] Time-of-day filter
 - [ ] Near me
 - [ ] Accessibility details: step-free access, women-only, beginner-friendly
 - [ ] Pages for imported listings (cards link out to the source today)

@@ -1,6 +1,6 @@
 import { BOROUGHS, isIsoDate } from "@/lib/listings/schema";
 
-import { ACTIVITIES, type Filters } from "./schema";
+import { ACTIVITIES, TIMES, type Filters } from "./schema";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -13,6 +13,7 @@ export function parseFilters(params: Params): Filters {
   const day = first(params.day);
   return {
     q: first(params.q),
+    time: TIMES.find((value) => value === first(params.time)),
     borough: BOROUGHS.find((value) => value === borough),
     activity: ACTIVITIES.find((value) => value === activity),
     day: day && isIsoDate(day) ? day : undefined,

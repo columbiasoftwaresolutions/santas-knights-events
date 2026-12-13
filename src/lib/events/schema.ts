@@ -195,7 +195,11 @@ export interface OrganizerEvent {
   waitlisted: number;
 }
 
+export const TIMES = ["Morning", "Afternoon", "Evening"] as const;
+export type TimeOfDay = (typeof TIMES)[number];
+
 export interface Filters {
+  time?: TimeOfDay | undefined;
   q?: string | undefined;
   borough?: string | undefined;
   activity?: string | undefined;
