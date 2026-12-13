@@ -258,6 +258,15 @@ export function EventView({
           </div>
         )}
       </div>
+      <p className="mt-10 text-sm text-muted-foreground">
+        Not free, unsafe or wrong?{" "}
+        <a
+          href={`mailto:contact@santasknights.org?subject=${encodeURIComponent(`Problem with ${event.title} (${slug})`)}`}
+          className="inline-block py-2 link"
+        >
+          Report this event
+        </a>
+      </p>
     </>
   );
 }
