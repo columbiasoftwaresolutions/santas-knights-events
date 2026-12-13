@@ -372,7 +372,7 @@ export const myEvents = Effect.fn("myEvents")(function* (actor: Account) {
     cross join lateral (
       select min(m.starts_at) as starts_at from app.meetings m
       join app.offerings o on o.id = m.offering_id
-      where o.event_id = e.id and m.cancelled_at is null and m.starts_at > statement_timestamp()
+      where o.event_id = e.id and m.cancelled_at is null and m.ends_at > statement_timestamp()
         and e.status <> 'cancelled'
     ) next_date
     cross join lateral (

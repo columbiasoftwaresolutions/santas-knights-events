@@ -16,7 +16,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { longDay, nyToday } from "@/lib/dates";
+import { shortDate } from "@/lib/dates";
+import { timeRange as startLabel } from "@/lib/events/display";
+import { currentOrNextMeeting } from "@/lib/events/meetings";
 import type { EventPage, Meeting, Offering } from "@/lib/events/schema";
 
 const SIGN_UP = {
@@ -29,7 +31,13 @@ const doorPath = (event: EventPage, date: Meeting) => `/organize/door/${date.id}
 
 function DateRow({ event, date }: { event: EventPage; date: Meeting }) {
   const when = `${longDate(date.day)}, ${timeRange(date)}`;
-  const note = date.cancelled ? "Cancelled" : date.started ? "Started" : null;
+  const note = date.cancelled
+    ? "Cancelled"
+    : date.ended
+      ? "Ended"
+      : date.started
+        ? "In progress"
+        : null;
   return (
     <li className="py-4">
       <div className="flex items-center justify-between gap-4">
@@ -134,16 +142,7 @@ export function ManageEventView({
 }) {
   const dates = event.offerings.flatMap((offering) => offering.meetings);
   const place = [event.venue, event.address, event.city, event.borough].filter(Boolean).join(", ");
-  // The date an organizer is most likely here for: today's, even once it has begun, or else the
-  // next one. Its door is the main action of the page.
-  const today = nyToday();
-  const next =
-    event.status === "published"
-      ? dates
-          .filter((date) => !date.cancelled && date.day >= today)
-          .toSorted((a, b) => `${a.day}T${a.startTime}`.localeCompare(`${b.day}T${b.startTime}`))
-          .at(0)
-      : undefined;
+  const next = event.status === "published" ? currentOrNextMeeting(dates) : undefined;
 
   return (
     <>
@@ -165,7 +164,7 @@ export function ManageEventView({
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
         {next && (
           <Link href={doorPath(event, next)} className={buttonVariants()}>
-            Door: {longDay(next.day)}
+            Door · {shortDate(next.day)}, {startLabel(next.startTime, null)}
           </Link>
         )}
         {event.status === "draft" && (

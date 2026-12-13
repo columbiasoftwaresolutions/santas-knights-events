@@ -136,7 +136,7 @@ export const meetings = (sql: SqlClient) => sql`
     select json_agg(date order by starts_at, date->>'id') from (
       select m.starts_at, json_build_object('id', m.id, 'day', local.day, 'startTime', local."startTime",
         'endTime', local."endTime", 'cancelled', m.cancelled_at is not null,
-        'started', m.starts_at <= statement_timestamp()) as date
+        'started', m.starts_at <= statement_timestamp(), 'ended', m.ends_at <= statement_timestamp()) as date
       from app.meetings m cross join lateral (select ${meetingFields(sql)}) local
       where m.offering_id = o.id
     ) dates

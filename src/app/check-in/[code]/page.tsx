@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import type { Metadata } from "next";
 
 import { Frame } from "@/components/organize/frame";
-import { nyToday } from "@/lib/dates";
+import { currentOrNextMeeting } from "@/lib/events/meetings";
 import { requireAccount } from "@/server/auth";
 import { load } from "@/server/db";
 import { findForCheckIn, roster } from "@/server/events/door";
@@ -34,12 +34,11 @@ async function CheckIn({ params, searchParams }: Props) {
     Effect.gen(function* () {
       const found = yield* findForCheckIn(account, code);
       const live = found.meetings.filter((meeting) => !meeting.cancelled);
-      const today = nyToday();
-      // The chosen date, or else today's, the next one or the last one. A chosen date that is no
+      // The chosen date, or else the current, next or last session. A chosen date that is no
       // longer live is not swapped for another: the organizer picks again.
       const shown = chosen
         ? live.find((meeting) => meeting.id === chosen)
-        : (live.find((meeting) => meeting.day >= today) ?? live.at(-1));
+        : (currentOrNextMeeting(live) ?? live.at(-1));
       const people = shown ? yield* roster(account, shown.id) : [];
       const own = people.find((person) => person.registrationId === found.entry.registrationId);
       return { ticket: found, dates: live, date: shown, checkedIn: own?.checkedIn ?? false };

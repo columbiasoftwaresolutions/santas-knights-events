@@ -100,6 +100,7 @@ export interface Meeting {
   cancelled: boolean;
   // Already begun, by the database clock.
   started: boolean;
+  ended: boolean;
 }
 
 export interface Offering {

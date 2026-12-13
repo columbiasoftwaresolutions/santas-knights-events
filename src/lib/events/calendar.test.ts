@@ -10,6 +10,7 @@ const meeting = (day: string, over: Partial<Meeting> = {}): Meeting => ({
   endTime: "19:00",
   cancelled: false,
   started: false,
+  ended: false,
   ...over,
 });
 

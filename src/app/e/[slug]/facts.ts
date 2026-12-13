@@ -48,7 +48,8 @@ export function dateStatus(
 ): { text: string; live: boolean; cancelled: boolean } {
   if (eventCancelled || meeting.cancelled)
     return { text: "Cancelled", live: false, cancelled: true };
-  if (meeting.started) return { text: "Started", live: false, cancelled: false };
+  if (meeting.ended) return { text: "Ended", live: false, cancelled: false };
+  if (meeting.started) return { text: "In progress", live: false, cancelled: false };
   return { text: availability(offering), live: true, cancelled: false };
 }
 

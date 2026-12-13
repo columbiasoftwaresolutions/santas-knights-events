@@ -25,7 +25,7 @@ type Group = "Upcoming" | "Waitlisted" | "Past" | "Cancelled";
 
 function group(ticket: Ticket): Group {
   if (ticket.status === "cancelled" || ticket.event.status === "cancelled") return "Cancelled";
-  if (!ticket.meetings.some((meeting) => !meeting.cancelled && !meeting.started)) return "Past";
+  if (!ticket.meetings.some((meeting) => !meeting.cancelled && !meeting.ended)) return "Past";
   return ticket.status === "waitlisted" ? "Waitlisted" : "Upcoming";
 }
 
