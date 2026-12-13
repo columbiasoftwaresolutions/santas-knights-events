@@ -16,6 +16,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   account and checks it. Add an organizer function to the outsider test in `events.test.ts`.
 - Migrations only add, and must work with the app version already deployed. Never edit an applied one.
 - Commit in small pieces, one logical change each.
+- Include a `Co-authored-by` trailer on each commit you contribute to. Use your actual model name and provider email, for example `Co-authored-by: Codex GPT-6.3 Astra <codex@openai.com>`.
 
 ## Tests
 
