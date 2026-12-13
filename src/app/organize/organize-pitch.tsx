@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 
-// Where signing in, or signing up, lands a new organizer.
+// New accounts can start a draft immediately. Returning hosts see their events.
 const NEXT = encodeURIComponent("/organize/new");
 
 // Each row is something an organizer can already do here.
@@ -33,10 +33,10 @@ const WHAT_YOU_GET = [
 export function OrganizePitch({ signedIn }: { signedIn: boolean }) {
   return (
     <>
-      <h1 className="type-title">Run something free? List it here.</h1>
+      <h1 className="type-title">Teach a free class in NYC</h1>
       <p className="mt-4 type-prose">
-        For run clubs, park yoga, tai chi circles and anyone else leading a free event in New York
-        City. Listing costs nothing, and so does showing up.
+        Share your skills with kids, teens or adults in your neighborhood. Tell families who can
+        join, where to meet and what to bring. Martial arts and other free activities are welcome.
       </p>
       <div className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
         {signedIn ? (
@@ -45,8 +45,8 @@ export function OrganizePitch({ signedIn }: { signedIn: boolean }) {
           </Link>
         ) : (
           <>
-            <Link href={`/sign-in?next=${NEXT}`} className={buttonVariants()}>
-              Sign in to list an event
+            <Link href="/sign-in?next=%2Forganize" className={buttonVariants()}>
+              Sign in to manage events
             </Link>
             <Link href={`/sign-up?next=${NEXT}`} className="self-start py-2 link sm:self-auto">
               Create an account

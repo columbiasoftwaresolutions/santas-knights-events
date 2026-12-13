@@ -34,7 +34,7 @@ export function EventFields({ event }: { event?: Details }) {
             id="activity"
             name="activity"
             required
-            defaultValue={event?.activity ?? ACTIVITIES[0]}
+            defaultValue={event?.activity ?? "Martial arts"}
           >
             {ACTIVITIES.map((activity) => (
               <option key={activity}>{activity}</option>
@@ -56,7 +56,7 @@ export function EventFields({ event }: { event?: Details }) {
             id="ages"
             name="ages"
             maxLength={80}
-            placeholder="All ages"
+            placeholder="e.g. Ages 8–12 with a parent"
             defaultValue={event?.ages ?? ""}
           />
         </Field>
