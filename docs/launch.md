@@ -1,6 +1,6 @@
 # Launch
 
-How the site goes live, and what is still missing. Vercel project `santas-knights-events`, Supabase
+Review the [family pilot checklist](checklist.md#before-inviting-families) before inviting families. Vercel project `santas-knights-events`, Supabase
 project `santas-knights-db`. Preview deployments use the production database.
 
 ## Deploy
@@ -42,12 +42,9 @@ visitors can also email Santa's Knights directly. Email does not enter the queue
 Only staff can read reports in the app. Decisions are logged. Contact families separately
 when needed, since the app sends no notifications.
 
-## Before inviting families
+## Pilot limits
 
-- **Email.** There is no password reset, no email confirmation, and no notice when a class is
-  cancelled. Needs an email provider and a domain to send from.
-- **Backups.** The Supabase plan in use keeps none (`supabase backups list` is empty).
-- **Children's data.** Sign-up stores a child's name under an adult's account. Santa's Knights has
-  to decide on guardian consent, what a privacy page says and how long names are kept.
-- **Sign-in limits.** Sign-ins go through the server, so Supabase may count many families as one
-  address. Check the Auth rate limits before a busy class.
+Accounts currently skip email verification. There is no password reset or email delivery.
+Check Supabase Auth limits because server-side sign-ins may share an address.
+The last backup check found no Supabase backups. Registration can store children’s names
+under an adult’s account. The [checklist](checklist.md) tracks the decisions still needed.

@@ -37,7 +37,9 @@ and writes with the service role key through the `ingest_listing` function. Verc
 
 A found event is shown only when its source says it is free, and the card shows those words.
 Accounts are created without confirming the email address, because the project cannot send email yet.
-See `docs/source-strategy.md` for why these sources, and `.env.example` for the settings.
+See the [source strategy](docs/source-strategy.md) for evidence rules and `.env.example` for settings.
+The [launch guide](docs/launch.md) covers deployment and moderation. The [checklist](docs/checklist.md)
+tracks remaining work, including what families need before the pilot.
 
 ### Changing the database
 
@@ -66,8 +68,6 @@ The seat race needs real concurrent connections: set `TEST_POSTGRES_URL` to run 
 
 Based on the commits in this repository:
 
-- **Qian Yun Zhang**: the first repository, the demo front end, and the Luma-style events page with its map that this one is built on.
+- **Qian Yun Zhang**: the original repository and demo, map, typography, timetable, event and RSVP pages, My events calendar, organizer screens and sign-in design.
 - **edwardsutton2005**: merged the directory prototype into `main`.
 - **jeetsh4h**: the directory prototype, ingestion, and the event platform.
-
-[Older notes](docs/next-steps.md) describe the martial-arts directory this grew out of.

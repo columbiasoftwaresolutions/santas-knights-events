@@ -1,6 +1,8 @@
 # Source strategy
 
-Where listings come from, what each source may claim, what it costs, and what to build first. This merges three research reports, all checked on 2026-11-11: [deterministic sources](research/deterministic-sources.md), [AI discovery and extraction](research/ai-discovery-tools.md) and [community and ideas](research/community-and-ideas.md). Read those for evidence and URLs. Prices and counts here are point-in-time. The authors fetched the sources; the Parks robots rule and the Open Data mirror were re-checked by hand when this was written.
+The first four sources run on [Vercel Cron](../README.md#data-and-deployment). The rest are proposals.
+The [source registry](sources.md) and [library notes](library-sources.md) record November 2026 observations.
+Counts and costs are snapshots. Earlier research is available in Git history under `docs/research/`.
 
 ## Bottom line
 
@@ -13,9 +15,9 @@ Where listings come from, what each source may claim, what it costs, and what to
 | # | Source | Method | What it gives | Cost status it can support | Effort |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **Parks events**, via NYC Open Data mirror `w3wp-dpdi` | Open Data JSON, daily | Dated fitness events with location and registration text, classified by title | Explicit participation wording in the event's description or registration text. For rows Parks explicitly tags as Shape Up NYC, a verified NYC311 policy quote also applies. | S |
-| 2 | **NYC Aging older-adult center activities**, `fzy4-e84j` | Open Data JSON, weekly | 31 tai chi rows today (30 at Grand Street Settlement, 1 in Queens), 22 upcoming | `unverified`: the shared policy proves free membership, not free activity participation. Require activity-specific evidence before upgrading | S |
+| 2 | **NYC Aging older-adult center activities**, `fzy4-e84j` | Open Data JSON, weekly | 31 tai chi rows in the November scan (30 at Grand Street Settlement, 1 in Queens), 22 upcoming | `unverified`: the shared policy proves free membership, not free activity participation. Require activity-specific evidence before upgrading | S |
 | 3 | **Parks recreation-center schedules**, `/facilities/recreationcenters/<code>/schedule` | Polite HTML scan, weekly, 37 pages | About 9 centers with martial arts or boxing, e.g. Karate at Pelham Fritz and Youth Boxing at Jackie Robinson, both in Harlem | Default `unverified`. Parks says martial arts "may require additional session fees". Upgrade only if the class's own text says no fee | M |
-| 4 | **Curated listings** (Santa's Knights, Henry Street Jacob Riis Cornerstone, Cops & Kids, Harlem Hospital Shape Up) | A reviewed data file, refreshed by a person | The real winter inventory | From a quote captured per listing | S |
+| 4 | **Curated listings** (Santa's Knights, Henry Street Jacob Riis Cornerstone, Cops & Kids, Harlem Hospital Shape Up) | Reviewed entries, quotes rechecked daily | Programs awaiting confirmed dates | From a quote captured per listing | S |
 | 5 | **OpenStreetMap venues** (124 NYC martial arts features, 70 with websites) | Overpass, monthly | Locations and websites for discovery. Never listings by themselves | None. ODbL credit and share-alike apply | S |
 | 6 | **Site probe** of those 70 websites | Two GETs per site, monthly | Found 1 site with `Event` data, 0 calendar feeds, 17 mentioning a free trial or class | `free_trial_only` leads | M |
 | 7 | **AI extraction** of approved pages | Fetch, cleanup, one Haiku 5.5 call, quote check | Structured listings from sites with no feed | Only when the quote is found verbatim in the fetched text | M |
@@ -53,16 +55,6 @@ Also usable as leads, not sources: Parks historical events (`fudw-fgrp`, 2013 to
 
 With a hard monthly spend cap reserved in Postgres before each paid call. Proposed ceiling: $15 across all metered services. A change filter (ETag, `Last-Modified`, content hash, sitemap `lastmod`) means the model only runs when a page changed. All figures assume free hosting, which depends on the open decision below. They are estimates from token arithmetic, not measured.
 
-## Build order
-
-1. **Parks adapter on the Open Data mirror** (S). Dedupe on `guid`, store the event link and registration link, and map to `ingest_listing`. An explicit cancellation hides the listing. The existing read projects seven New York dates and separates free undated programs for the homepage. The active-listing query is capped before projection and old dated rows can stay active. A server-side date window or active-row retention policy is needed before historical rows crowd current events out of that query.
-2. **NYC Aging adapter** (S). The first source with current martial arts-adjacent rows.
-3. **Curated listings file** (S). A reviewed file in the repo, one entry per listing with its quote, URL and capture date, loaded through the same ingest path. This needs no admin screen and no auth, and each change is a reviewable commit. This is my suggestion, not from the reports.
-4. **Parks recreation-center scan** (M). Default `unverified`. Use word boundaries in keyword matching, because `MMA` matched "Filmmaking".
-5. **OSM seed and site probe** (S then M). Produces a candidate list for people to approve.
-6. **AI extraction pilot** (M). Twenty approved pages, measure the quote-check failure rate and the cost, then decide whether to widen it.
-7. **Submission form** (M).
-
 ## Decisions needed
 
 1. **Hosting.** Vercel Hobby is for personal, non-commercial use, and nonprofit status doesn't establish eligibility. Confirm Vercel's terms for Santa's Knights or find a nonprofit arrangement before production. A paid plan would use most of the budget.
@@ -95,7 +87,7 @@ Permissions and partners
 
 ## Caveats
 
-- **Capture quotes again before storing them.** Several quotes in the community report came through a summarizing fetch tool and are marked "excerpt". Re-capture each one verbatim from the live page before it becomes evidence.
+- **Capture quotes again before storing them.** Verify each excerpt verbatim on the live page before using it as evidence.
 - **Not covered:** Boys & Girls Clubs, YMCAs, Educational Alliance, Grand Street Settlement, CUNY and other universities, houses of worship, wushu groups, Mindbody, Momence and similar booking widgets, and what recreation-center registration pages charge. These are gaps, not negative findings.
 - **Seasonal.** Use verified dates when a seasonal series resumes.
 - **Counts change.** The Parks scan is from December 2, 2026. Other source counts are from the November 11 research.
