@@ -15,9 +15,8 @@ function words(
   failed: boolean,
   otherDays: boolean,
 ): { headline: string; helper: string | null } {
-  // With no filter on, a failed read is the whole reason the list is empty.
-  if (failed && filterCount === 0) {
-    return { headline: "Events could not be loaded just now.", helper: "Try again in a minute." };
+  if (failed) {
+    return { headline: "We couldn’t load the full schedule.", helper: "Try again in a minute." };
   }
   const day = filters.day ? longDay(filters.day) : null;
   // The rest of the week has matches, so the chosen day is what came up empty.

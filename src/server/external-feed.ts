@@ -88,12 +88,5 @@ export const externalUpcoming = Effect.fn("externalUpcoming")(function* (
       }
     }
     return { dated, undated };
-  }).pipe(
-    Effect.provide(repo),
-    Effect.catchCause((cause) =>
-      Effect.logError("Could not read external upcoming sessions", cause).pipe(
-        Effect.as({ dated: [], undated: [] }),
-      ),
-    ),
-  );
+  }).pipe(Effect.provide(repo));
 });

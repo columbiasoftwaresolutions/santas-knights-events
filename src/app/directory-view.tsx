@@ -232,7 +232,7 @@ export function DirectoryView({
                 )}
               </p>
             )}
-            {failed && (dated.length > 0 || hasFilters) && (
+            {failed && dated.length > 0 && (
               <p className="text-sm text-muted-foreground">
                 Some events could not be loaded just now.
               </p>

@@ -1,20 +1,15 @@
-import { Effect, Layer, Logger } from "effect";
-import { expect, it, vi } from "vitest";
+import { Effect, Layer } from "effect";
+import { expect, it } from "vitest";
 
 import { makeListing } from "@/lib/listings/test-support";
 
 import { externalUpcoming } from "./external-feed";
 import { ListingRepo, ListingRepoError } from "./listing-repo";
 
-it("logs a read failure and returns an empty external feed", async () => {
+it("lets the directory distinguish a failed read from an empty week", async () => {
   const failed = Effect.fail(new ListingRepoError({ cause: "read unavailable" }));
   const repo = Layer.succeed(ListingRepo, { free: () => failed });
-  const log = vi.fn();
-  const sessions = await Effect.runPromise(
-    externalUpcoming(repo).pipe(Effect.provide(Logger.layer([Logger.make(log)]))),
-  );
-  expect(sessions).toEqual({ dated: [], undated: [] });
-  expect(log).toHaveBeenCalledWith(expect.objectContaining({ logLevel: "Error" }));
+  await expect(Effect.runPromise(externalUpcoming(repo))).rejects.toBeDefined();
 });
 
 it("keeps a free program's schedule text without assigning it a date", async () => {
