@@ -3,6 +3,30 @@
 Run [the two setup commands](../README.md#run-locally) and use fake data. Keep these services on a trusted
 development machine. The local keys and passwords are shared defaults. Preview deployments use production data.
 
+## Platform setup
+
+Install Node.js 24 and pnpm 10 in the environment where you run the app. The repository supplies
+the Supabase CLI. Docker needs to run Linux containers.
+
+| Environment | Setup |
+| --- | --- |
+| Linux | Start Docker Engine or Docker Desktop. Verify your regular user can run `docker ps`. |
+| WSL 2 | Use the Docker Desktop WSL 2 engine and enable your distro under **Settings → Resources → WSL Integration**. Clone into your Linux home directory and run everything in that distro with Linux Node and pnpm. See [Docker’s WSL guide](https://docs.docker.com/desktop/features/wsl/). |
+| macOS | Start Docker Desktop for your Mac’s processor (Apple silicon or Intel). Use a matching native Node installation. |
+| Windows | Start Docker Desktop in Linux container mode. Use Windows Node and pnpm in PowerShell or Command Prompt. You can run the project directly from Windows. |
+
+Run these checks in the terminal you’ll use for development.
+
+```sh
+node --version
+pnpm --version
+docker info --format "{{.OSType}}"
+```
+
+Expect Node 24, pnpm 10 and `linux` on every platform. Then run `pnpm install` and `pnpm local`.
+Keep separate checkouts for Windows and WSL so each installs its own native dependencies. Stop the
+first stack before switching environments if both use the same Docker engine.
+
 ## A quick tour
 
 Open [the app](http://localhost:3000) in a regular window and a private window to act as different people.
@@ -45,9 +69,11 @@ block deletion. Use a reset to discard those histories together. Don't remove da
 The example class needs no source downloads. To try the importer with live websites, run this once
 while the local app is running. Results depend on upstream availability and current free listings.
 
-```bash
-curl -H 'Authorization: Bearer local-cron' 'http://localhost:3000/api/cron/ingest?source=curated'
+```sh
+pnpm local:ingest curated
 ```
+
+If Next.js chose a different port, include it after the source, as in `pnpm local:ingest curated 3001`.
 
 See [the source list](../README.md#data-and-deployment) for other slugs. Automated source tests use fixtures.
 

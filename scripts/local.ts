@@ -7,7 +7,8 @@ import { makeClient } from "../src/server/supabase";
 
 // Use the project's CLI on Windows too, without invoking a shell or sourcing .env.local.
 const pnpm = process.env.npm_execpath!;
-const result = spawnSync(process.execPath, [pnpm, "exec", "supabase", "status", "-o", "env"], {
+const [command, ...prefix] = /\.[cm]?js$/i.test(pnpm) ? [process.execPath, pnpm] : [pnpm];
+const result = spawnSync(command, [...prefix, "exec", "supabase", "status", "-o", "env"], {
   encoding: "utf8",
 });
 if (result.status !== 0) {
@@ -35,6 +36,7 @@ if (
 const admin = makeClient({ url, key: secret }).auth.admin;
 const auth = makeClient({ url, key }).auth;
 const password = "local-pass";
+const cronSecret = "local-cron";
 
 async function account(email: string) {
   const credentials = { email, password };
@@ -63,6 +65,20 @@ async function checkAuth() {
 
 async function main() {
   const mode = process.argv[2];
+  if (mode === "ingest") {
+    const source = process.argv[3] ?? "curated";
+    const port = Number(process.argv[4] ?? 3000);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid local port");
+    const endpoint = new URL(`http://127.0.0.1:${port}/api/cron/ingest`);
+    endpoint.searchParams.set("source", source);
+    const response = await fetch(endpoint, {
+      headers: { Authorization: `Bearer ${cronSecret}` },
+      redirect: "error",
+    });
+    process.stdout.write(`${await response.text()}\n`);
+    if (!response.ok) process.exitCode = 1;
+    return;
+  }
   if (mode === "check") {
     await checkAuth();
   } else {
@@ -78,7 +94,7 @@ async function main() {
 
   // Override every alias read by the server, even when Vercel settings are already present.
   const args = mode === "check" ? ["check"] : ["dev", "--hostname", "127.0.0.1"];
-  const child = spawnSync(process.execPath, [pnpm, ...args], {
+  const child = spawnSync(command, [...prefix, ...args], {
     stdio: "inherit",
     env: {
       ...process.env,
@@ -90,7 +106,7 @@ async function main() {
       SUPABASE_SERVICE_ROLE_KEY: secret,
       POSTGRES_URL: db,
       TEST_POSTGRES_URL: db,
-      CRON_SECRET: "local-cron",
+      CRON_SECRET: cronSecret,
     },
   });
   process.exitCode = child.status ?? 1;

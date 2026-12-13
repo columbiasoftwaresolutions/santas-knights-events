@@ -19,6 +19,7 @@
     "local": "supabase start && supabase migration up && tsx scripts/local.ts dev",
     "local:reset": "supabase db reset && tsx scripts/local.ts seed",
     "local:stop": "supabase stop",
+    "local:ingest": "tsx scripts/local.ts ingest",
     "local:check": "tsx scripts/local.ts check"
   },
   "dependencies": {

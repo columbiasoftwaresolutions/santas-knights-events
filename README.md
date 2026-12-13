@@ -7,10 +7,11 @@ Stack: Next.js, shadcn/ui, Effect (server and data layer), Supabase (Postgres an
 
 ## Run locally
 
-Install Node.js 24, pnpm 10 (the repo pins 10.6.5) and start Docker Desktop or Docker Engine.
+Use the same commands on [Linux, WSL 2, macOS or Windows](docs/local.md#platform-setup).
+Install Node.js 24, pnpm 10 (the repo pins 10.6.5) and start Docker with Linux containers.
 Check that `docker ps` works in the same terminal. From a fresh clone run
 
-```bash
+```sh
 pnpm install
 pnpm local
 ```
