@@ -10,9 +10,11 @@ import { SUPABASE_CA } from "./supabase-ca";
 
 // The server's one connection pool, on Supabase's transaction pooler. That pooler does not
 // keep prepared statements between queries, so they are off.
+const url = process.env.POSTGRES_URL ?? "";
+const local = process.env.NODE_ENV === "development" && URL.parse(url)?.hostname === "127.0.0.1";
 const PgLive = PgClient.layer({
-  url: Redacted.make(process.env.POSTGRES_URL ?? ""),
-  ssl: { ca: SUPABASE_CA },
+  url: Redacted.make(url),
+  ssl: local ? false : { ca: SUPABASE_CA },
   prepare: false,
   maxConnections: 5,
   idleTimeout: "10 seconds",

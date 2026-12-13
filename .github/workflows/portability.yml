@@ -1,0 +1,33 @@
+name: Contributor setup
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/portability.yml"
+      - ".gitattributes"
+      - "scripts/local.ts"
+      - "src/server/events/local.ts"
+      - "supabase/config.toml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+
+jobs:
+  install:
+    # These runners can exercise native dependencies without a Linux container engine.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec supabase --version
+      - run: pnpm exec tsx --version
+      - run: pnpm test

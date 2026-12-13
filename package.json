@@ -15,7 +15,12 @@
     "test:watch": "vitest",
     "prepare": "simple-git-hooks",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm effect:check && pnpm test",
-    "effect:check": "effect-language-service diagnostics --project tsconfig.json"
+    "effect:check": "effect-language-service diagnostics --project tsconfig.json",
+    "local": "supabase start && supabase migration up && tsx scripts/local.ts dev",
+    "local:reset": "supabase db reset && tsx scripts/local.ts seed",
+    "local:stop": "supabase stop",
+    "local:ingest": "tsx scripts/local.ts ingest",
+    "local:check": "tsx scripts/local.ts check"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -51,6 +56,7 @@
     "simple-git-hooks": "^2.14.0",
     "supabase": "^3.1.0",
     "tailwindcss": "4.3.3",
+    "tsx": "4.21.0",
     "typescript": "^5",
     "vercel": "^65.14.0",
     "vitest": "^5.1.0"
