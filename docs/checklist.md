@@ -105,7 +105,8 @@ Anyone can create and publish an event today, and many classes are for teens and
 - [ ] Real dates, ages and venues for the Santa's Knights entries (from the partners)
 - [ ] Drop sessions that disappear from a source, only after a complete successful import
 - [ ] Tell "every date cancelled" apart from "no dates yet"
-- [ ] Page through reads, so the 2,000-listing cap cannot drop records silently
+- [x] Page through public listing reads beyond the database response cap
+- [ ] Page through upstream feeds that reach their row limits
 - [ ] Find new sources (AI-assisted discovery). Needs a provider and budget decision
 
 ## Operations
