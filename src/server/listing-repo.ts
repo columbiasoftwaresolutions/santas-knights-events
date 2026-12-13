@@ -1,15 +1,12 @@
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { nyToday } from "@/lib/dates";
-import { buildDirectory, filterListings, type Directory } from "@/lib/listings/directory";
-import { sampleRows } from "@/lib/listings/sample";
-import { Listing, type Filters } from "@/lib/listings/schema";
+import { COST_STATUSES, isFreeStatus, Listing } from "@/lib/listings/schema";
 
 import { LISTING_SELECT, projectListings, type ListingRow } from "./listing-rows";
 import { dbCall, Supabase } from "./supabase";
 
-// Everything the pages know about data goes through this service. The sample
-// layer below is swapped for a Supabase layer without touching any page.
+// Listings found by ingestion. Native events are in src/server/events.
 
 export class ListingRepoError extends Schema.TaggedError<ListingRepoError>()("ListingRepoError", {
   cause: Schema.Defect(),
@@ -18,34 +15,11 @@ export class ListingRepoError extends Schema.TaggedError<ListingRepoError>()("Li
 export class ListingRepo extends Context.Service<
   ListingRepo,
   {
-    // Matching sessions only.
-    search(filters: Filters): Effect.Effect<ReadonlyArray<Listing>, ListingRepoError>;
-    // Everything the directory page shows, from one read.
-    directory(filters: Filters): Effect.Effect<Directory, ListingRepoError>;
+    // Every session whose free cost is backed by evidence.
+    free(): Effect.Effect<ReadonlyArray<Listing>, ListingRepoError>;
   }
 >()("sk/server/ListingRepo") {
-  static readonly sample = Layer.effect(
-    ListingRepo,
-    Effect.sync(() => {
-      const decode = Schema.decodeUnknownEffect(Schema.Array(Listing));
-      const loadAll = Effect.fn("ListingRepo.sample.load")(function* () {
-        return yield* decode(sampleRows(nyToday())).pipe(
-          Effect.mapError((cause) => new ListingRepoError({ cause })),
-        );
-      });
-
-      return ListingRepo.of({
-        search: Effect.fn("ListingRepo.search")(function* (filters: Filters) {
-          return filterListings(yield* loadAll(), filters);
-        }),
-        directory: Effect.fn("ListingRepo.directory")(function* (filters: Filters) {
-          return buildDirectory(yield* loadAll(), filters);
-        }),
-      });
-    }),
-  );
-
-  // The real directory: active listings read with the public key, so RLS applies.
+  // Active listings read with the public key, so RLS applies.
   static readonly supabase = Layer.effect(
     ListingRepo,
     Effect.gen(function* () {
@@ -53,12 +27,34 @@ export class ListingRepo extends Context.Service<
       const decodeOne = Schema.decodeUnknownEffect(Listing);
 
       const loadAll = Effect.fn("ListingRepo.supabase.load")(function* () {
-        const data = yield* dbCall<unknown>("read listings", () =>
-          client.from("listings").select(LISTING_SELECT).eq("status", "active").limit(2000),
-        ).pipe(Effect.mapError((cause) => new ListingRepoError({ cause })));
-        // The select string is built at runtime, so supabase-js cannot type it. The rows
-        // are checked field by field when each session is decoded below.
-        const sessions = projectListings((data ?? []) as ListingRow[], nyToday());
+        const today = nyToday();
+        const sessions: unknown[] = [];
+        // A stable id cursor keeps refreshed listings from moving between pages. Count the
+        // remaining rows so even an API cap smaller than our request won't truncate the feed.
+        let after: string | undefined;
+        while (true) {
+          const page = yield* dbCall("read listings", async () => {
+            const query = client
+              .from("listings")
+              .select(LISTING_SELECT, { count: "exact" })
+              .eq("status", "active")
+              .in("cost_status", COST_STATUSES.filter(isFreeStatus))
+              .order("id")
+              .limit(500);
+            const { data, count, error } = await (after ? query.gt("id", after) : query);
+            // The dynamic select cannot be inferred. Validate each projected session below.
+            const rows = (data ?? []) as unknown as ListingRow[];
+            return { data: { rows, count }, error };
+          }).pipe(Effect.mapError((cause) => new ListingRepoError({ cause })));
+          if (!page || !page.rows.length) break;
+          for (const session of projectListings(page.rows, today)) sessions.push(session);
+          if (page.count !== null && page.rows.length >= page.count) break;
+          const last = page.rows.at(-1)!.id;
+          if (!last || (after && last <= after)) {
+            return yield* new ListingRepoError({ cause: "Listing cursor did not advance" });
+          }
+          after = last;
+        }
         // One malformed row must not blank the directory. It is logged and skipped.
         const decoded = yield* Effect.forEach(sessions, (s) =>
           decodeOne(s).pipe(
@@ -76,11 +72,8 @@ export class ListingRepo extends Context.Service<
       });
 
       return ListingRepo.of({
-        search: Effect.fn("ListingRepo.search")(function* (filters: Filters) {
-          return filterListings(yield* loadAll(), filters);
-        }),
-        directory: Effect.fn("ListingRepo.directory")(function* (filters: Filters) {
-          return buildDirectory(yield* loadAll(), filters);
+        free: Effect.fn("ListingRepo.free")(function* () {
+          return (yield* loadAll()).filter((l) => isFreeStatus(l.costStatus));
         }),
       });
     }),

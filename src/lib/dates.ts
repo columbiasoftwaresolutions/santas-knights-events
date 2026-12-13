@@ -41,7 +41,7 @@ export function shortDate(day: string): string {
 
 // "18:30" -> { clock: "6:30", meridiem: "pm" }
 export function clock12(t: string): { clock: string; meridiem: string } {
-  const [h, m] = t.split(":").map(Number);
+  const [h = 0, m = 0] = t.split(":").map(Number);
   return {
     clock: `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")}`,
     meridiem: h >= 12 ? "pm" : "am",

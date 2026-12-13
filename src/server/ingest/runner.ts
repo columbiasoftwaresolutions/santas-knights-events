@@ -90,7 +90,7 @@ export const runSource = (source: Source) =>
             // started_at is stamped by the database clock. If ours runs behind, a quick
             // run would "finish" before it started and break the table's check.
             finished_at: new Date(
-              Math.max(Date.now(), Date.parse(run!.started_at) + 1),
+              Math.max(Date.now(), Date.parse(run.started_at) + 1),
             ).toISOString(),
             fetched_count: summary.fetched,
             matched_count: summary.matched,

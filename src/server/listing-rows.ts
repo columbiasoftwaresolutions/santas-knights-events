@@ -77,7 +77,6 @@ export function projectListings(rows: ReadonlyArray<ListingRow>, today: string):
       registrationNotes: row.registration_notes,
       sourceName: row.source?.name ?? "Source",
       sourceUrl: row.source_url,
-      isSample: false,
       costStatus: row.cost_status,
       evidence: evidenceRow
         ? {

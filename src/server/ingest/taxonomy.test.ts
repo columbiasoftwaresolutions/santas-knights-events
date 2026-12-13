@@ -1,6 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyDiscipline } from "./taxonomy";
+import {
+  activityForDiscipline,
+  classifyDiscipline,
+  classifyFitnessTitle,
+  DISCIPLINES,
+} from "./taxonomy";
+
+describe("fitness titles", () => {
+  it.each([
+    ["Gentle Yoga", "Yoga"],
+    ["NYRR Open Run: Canarsie Park", "Running"],
+    ["Monthly Nature Exploration Hike Series", "Walking and hiking"],
+    ["Strong & Balanced Circuit Training", "Strength and conditioning"],
+    ["Zumba Gold", "Dance"],
+    ["Mat Pilates", "Pilates"],
+    ["Learn to Ride: Kids", "Cycling"],
+    ["Children's Learn to Swim", "Swimming"],
+    ["Holiday Volleyball Tournament", "Team sports"],
+    ["Qigong for Beginners", "Tai chi"],
+    ["Youth Kickboxing", "Boxing"],
+    ["Open Mat Judo", "Martial arts"],
+  ])("classifies %s as %s", (title, activity) => {
+    const slug = classifyFitnessTitle(title);
+    const name = DISCIPLINES.find(([key]) => key === slug)?.[1] ?? null;
+    expect(activityForDiscipline(name)).toBe(activity);
+  });
+
+  it.each([
+    "Toddler Storytime: Yoga and Movement",
+    "Walking Tour of the Historic District",
+    "Summer Dance Concert",
+    "Basketball Film Screening",
+    "Swimming Safety Talk",
+    "Yoga-Inspired Crafts",
+    "Piping Plover Fencing",
+  ])("does not list %s as exercise", (title) => {
+    expect(classifyFitnessTitle(title)).toBeNull();
+  });
+});
 
 describe("classifyDiscipline", () => {
   it("recognizes the disciplines we list", () => {

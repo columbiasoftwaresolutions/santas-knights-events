@@ -1,12 +1,16 @@
 # Server/data architecture
 
-React stays plain React. Server components use `ListingRepo`; ingestion runs in authenticated server route handlers. Keep supabase-js, runtime creation and credentials in server-only modules. The implementation uses Effect 4’s installed `Context.Service`, `Schema`, `Effect.fn`, `Layer` and `Effect.runPromise` APIs. The sample repository remains an explicit demo mode; database errors must not silently select it.
+Organizer events and imported listings reach the directory through separate paths.
+
+- `src/server/events/` checks account permissions and runs SQL against the private `app` schema.
+  `src/server/db.ts` shares an Effect runtime and PostgreSQL pool across requests.
+- `src/server/external-feed.ts` uses `ListingRepo` for public reads. Import failures never select demo data.
 
 ## Boundaries
 
-Use a public-key Supabase client for directory reads and a separate service-role client for ingestion, with session persistence/refresh disabled. Never render public results with the privileged client. A Supabase service owns the client; wrap thenable queries with `Effect.tryPromise`, inspect the returned `error`, and map failures to typed database errors. Provide separate public-read and privileged-ingestion layers per request. A shared managed runtime is deferred.
+Use a public-key Supabase client for directory reads and a separate service-role client for ingestion, with session persistence/refresh disabled. Never render public results with the privileged client. A Supabase service owns the client; wrap thenable queries with `Effect.tryPromise`, inspect the returned `error`, and map failures to typed database errors. Provide separate public-read and privileged-ingestion layers per request.
 
-The Supabase-backed `ListingRepo` selects active listings and noncancelled occurrences, joins current matching evidence/source names, projects into the UI model and decodes at the boundary. Unknown values remain null in the existing nullable UI model; each projected session has a unique `sessionId` alongside the shared listing `id`. Projection applies a seven-day New York local window, including DST. Search and facets currently run in memory over at most 2,000 listings. SQL search and windowed/paginated reads are deferred; the schema has indexes ready for that work.
+The Supabase-backed `ListingRepo` selects active listings and noncancelled occurrences, joins current matching evidence/source names, projects into the UI model and decodes at the boundary. Unknown values remain null in the existing nullable UI model; each projected session has a unique `sessionId` alongside the shared listing `id`. Projection applies a seven-day New York local window, including DST. The reader pages through active free listings by ID, requesting up to 500 at a time. It checks the remaining count so a smaller API page limit cannot truncate the feed. The directory filters results in memory.
 
 Ingestion is fetch → source Schema decode → normalize → dedupe → RPC → finish run. Source adapters validate identity, NYC location, dates, eligibility and applicable explicit cost text. Keywords only find candidates. Normalize HTML to safe text, validate URLs/coordinates and preserve unknown values. Send `status: "active"` explicitly when suitable for publication; omitted status becomes hidden. No review/approval workflow runs here. Classify parse/normalize/fetch/database errors, sanitize logs and count rejected candidates.
 
@@ -22,13 +26,13 @@ The function is `SECURITY INVOKER`, with an explicit search path and execute gra
 
 The schema intentionally has no manual parent locking. Concurrent direct evidence removals/claim changes are not covered by the single-session checks; serialize ingestion operationally per source, and keep evidence append-only in adapters. Table grants exclude TRUNCATE. Quote accuracy and capture timestamps remain trusted adapter inputs.
 
-Use plain service-role inserts/updates for `ingestion_runs`: insert a running record before work, then update status, `finished_at`, counts and sanitized error on completion or typed failure. The unique running-run index rejects overlapping runs for a source. A hard timeout may leave a running row; inspect and explicitly fail it before restarting. Partial/failed runs never reconcile missing occurrences. Reconcile only complete successful snapshots of the same source window.
+Use plain service-role inserts/updates for `ingestion_runs`: insert a running record before work, then update status, `finished_at`, counts and sanitized error on completion or typed failure. The unique running-run index rejects overlapping runs for a source. A hard timeout may leave a running row; the next run for that source marks rows older than ten minutes as failed. Partial/failed runs never reconcile missing occurrences. Reconcile only complete successful snapshots of the same source window.
 
 ## Cron and deferred work
 
 The implemented `GET(request: Request): Promise<Response>` route verifies the cron bearer secret before creating the privileged client or fetching sources. It provides the admin layer to `runSource`, returns counts on success, 503 for partial/failed summaries and 500 for infrastructure failures. Errors use stable codes. The rec-center scan has a 240-second collection budget and 20-second request limits below the route’s 300-second ceiling. Full Effect cancellation propagation and a shared write/finalization deadline remain deferred. See `vercel.json` for daily and weekly schedules.
 
-Deferred: review workflow, freshness/stale marking, AI discovery and admin UI.
+See the [checklist](checklist.md#imported-data-and-operations) for outstanding import work.
 
 ## Validation
 
@@ -40,4 +44,4 @@ Committed tests in `supabase/tests/migrations.test.ts` run under `pnpm test` (Vi
 
 The shared corpus in the committed test imports `HttpUrl` directly and asserts SQL and TypeScript outcomes for every case, then exercises all four SQL column constraints. Both accept HTTPS/HTTP DNS URLs, query/fragment URLs, subdomains and numeric ports, `@` in paths/queries and percent-encoded spaces. Both reject user/password, username-only and percent-encoded username credentials; missing hosts (`https://`, `https://?`, `https://#`, `https://?example.org`); JavaScript/data/FTP schemes; protocol-relative URLs; junk/empty strings; whitespace in hosts; and invalid or overflowing ports. Intentional stricter SQL rejections (accepted by WHATWG) are leading-hyphen host labels, localhost and subdomains, single-label hosts, IPv4/IPv6 literals, raw Unicode hosts, uppercase schemes, surrounding whitespace, spaces in paths and backslash separators. SQL has no intentional looser cases; this finite corpus cannot prove complete parser equivalence.
 
-`search_document` is a trigger-maintained tsvector, not a generated column, with a GIN index on it and a trigram index on the title. This avoids denormalized taxonomy name columns while correctly joining current category and discipline names. Every listing insert/update recomputes title, description, venue, neighborhood, borough, discipline name and category name; taxonomy name updates refresh affected listings. The regression includes “Harlem” absent from title/description. Full-text stemming/tokenization still differs from the sample repository's substring search; address-independent facets remain deferred.
+`search_document` is a trigger-maintained tsvector, not a generated column, with a GIN index on it and a trigram index on the title. This avoids denormalized taxonomy name columns while correctly joining current category and discipline names. Every listing insert/update recomputes title, description, venue, neighborhood, borough, discipline name and category name; taxonomy name updates refresh affected listings. The regression includes “Harlem” absent from title/description. Full-text stemming/tokenization still differs from in-memory substring search; address-independent facets remain deferred.

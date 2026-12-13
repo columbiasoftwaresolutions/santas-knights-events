@@ -136,8 +136,9 @@ describe("collecting politely", () => {
     vi.setSystemTime(new Date(fetchedAt));
     const calls: { url: string; at: number }[] = [];
     const fetchImpl: typeof fetch = async (input) => {
-      calls.push({ url: String(input), at: Date.now() });
-      return respond(String(input));
+      const { url } = new Request(input);
+      calls.push({ url, at: Date.now() });
+      return respond(url);
     };
     return { calls, fetchImpl };
   }

@@ -1,9 +1,12 @@
-import { Schema } from "effect";
+import { createClient } from "@supabase/supabase-js";
+import { Effect, Layer, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { Listing } from "@/lib/listings/schema";
 
+import { ListingRepo } from "./listing-repo";
 import { projectListings, type ListingRow } from "./listing-rows";
+import { Supabase } from "./supabase";
 
 const decode = Schema.decodeUnknownSync(Schema.Array(Listing));
 const TODAY = "2026-11-11";
@@ -56,7 +59,6 @@ describe("projectListings", () => {
     expect(s!.sessionId).toBe("o1");
     expect(s!.evidence?.checkedOn).toBe("2026-11-11");
     expect(s!.evidence?.source).toBe("NYC Aging older adult centers");
-    expect(s!.isSample).toBe(false);
   });
 
   it("makes one session per occurrence inside the week and drops the rest", () => {
@@ -143,4 +145,28 @@ describe("projectListings", () => {
     expect(s!.evidence).toBeNull();
     expect(s!.borough).toBeNull();
   });
+});
+
+it("keeps free programs beyond the database response cap", async () => {
+  const programs = ["a", "b", "c"].map((id) => row({ id, listing_occurrences: [] }));
+  const client = createClient("https://example.org", "public", {
+    global: {
+      fetch: async (url) => {
+        const cursor =
+          new URL(url instanceof Request ? url.url : url).searchParams
+            .get("id")
+            ?.replace(/^gt\./, "") ?? "";
+        const remaining = programs.filter((program) => program.id > cursor);
+        const page = remaining.slice(0, 2);
+        return Response.json(page, {
+          headers: { "Content-Range": `0-${page.length - 1}/${remaining.length}` },
+        });
+      },
+    },
+  });
+  const repo = ListingRepo.supabase.pipe(Layer.provide(Layer.succeed(Supabase, { client })));
+  const sessions = await Effect.runPromise(
+    Effect.flatMap(ListingRepo, (listings) => listings.free()).pipe(Effect.provide(repo)),
+  );
+  expect(sessions.map((session) => session.id).sort()).toEqual(["a", "b", "c"]);
 });
