@@ -35,18 +35,28 @@ function weeksOf(key: string): (string | null)[][] {
 }
 
 // Every month from `today`'s month to the last month with a live date. Cancelled sign-ups,
-// cancelled events and cancelled dates are left off.
+// cancelled events and cancelled dates are left off. Each person signed up has a ticket, so a
+// family's tickets for one date share an entry, confirmed when any of them is.
 export function registeredCalendar(tickets: ReadonlyArray<Ticket>, today: string): CalendarMonth[] {
   const entries: Record<string, CalendarEntry[]> = {};
   for (const ticket of tickets) {
     if (ticket.status === "cancelled" || ticket.event.status === "cancelled") continue;
     for (const meeting of ticket.meetings) {
       if (meeting.cancelled) continue;
-      (entries[meeting.day] ??= []).push({
+      const waitlisted = ticket.status === "waitlisted";
+      const list = (entries[meeting.day] ??= []);
+      const same = list.find(
+        (entry) => entry.slug === ticket.event.slug && entry.startTime === meeting.startTime,
+      );
+      if (same) {
+        same.waitlisted &&= waitlisted;
+        continue;
+      }
+      list.push({
         slug: ticket.event.slug,
         title: ticket.event.title,
         startTime: meeting.startTime,
-        waitlisted: ticket.status === "waitlisted",
+        waitlisted,
       });
     }
   }

@@ -82,4 +82,21 @@ describe("calendar of registered events", () => {
     );
     expect(months[0]!.entries["2026-12-10"]![0]!.waitlisted).toBe(true);
   });
+
+  it("marks a date once for a family, confirmed when any of them has a spot", () => {
+    const months = registeredCalendar(
+      [
+        ticket([meeting("2026-12-10")], {
+          registrationId: "r1",
+          status: "waitlisted",
+          waitlistPosition: 1,
+        }),
+        ticket([meeting("2026-12-10")], { registrationId: "r2", attendeeName: "Alex" }),
+      ],
+      "2026-12-09",
+    );
+    const marks = months[0]!.entries["2026-12-10"]!;
+    expect(marks).toHaveLength(1);
+    expect(marks[0]!.waitlisted).toBe(false);
+  });
 });
