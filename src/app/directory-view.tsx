@@ -12,7 +12,7 @@ import { addDays, longDay } from "@/lib/dates";
 import { activeFilters, filterSummary } from "@/lib/events/active-filters";
 import type { buildDirectory } from "@/lib/events/directory";
 import type { MapData } from "@/lib/events/map";
-import { hrefFor } from "@/lib/events/params";
+import { hrefFor, toggleHref } from "@/lib/events/params";
 import type { Filters } from "@/lib/events/schema";
 import { BOROUGHS } from "@/lib/listings/schema";
 
@@ -27,13 +27,12 @@ function Cover({ children }: { children?: ReactNode }) {
     <div className="bg-cover text-cover-foreground on-cover">
       <div className="shell pt-6 pb-8 sm:pt-8">
         <h1 className="max-w-4xl type-display">
-          <span className="swash">Free</span> fitness in New York City
+          <span className="swash">Free</span> martial arts & fitness in NYC
         </h1>
         {/* Not on a phone: the first listing has to stay on the first screen. One line beside the
             one-line headline on a desktop; two even lines where the headline also takes two. */}
         <p className="mt-4 hidden max-w-4xl text-balance text-cover-foreground/80 sm:block">
-          Run clubs, park yoga, tai chi and more. Free means free, and we quote the source that says
-          so.
+          Find a class for kids, teens or adults. Check each listing for ages and how to join.
         </p>
         {children}
       </div>
@@ -58,7 +57,7 @@ function Cover({ children }: { children?: ReactNode }) {
 // page: nothing typed yet and no filters to carry along.
 function SearchForm({ filters }: { filters?: Filters }) {
   return (
-    <div className={`mt-6 sm:mt-8 ${COLUMNS}`}>
+    <div className="mt-6 grid events-grid gap-3 sm:mt-8 lg:gap-12">
       <search>
         <form action="/" className="flex w-full gap-3">
           {Object.entries(filters ?? {}).map(([k, v]) =>
@@ -68,13 +67,24 @@ function SearchForm({ filters }: { filters?: Filters }) {
             <Input
               name="q"
               defaultValue={filters?.q}
-              placeholder="Yoga, Harlem, run club"
+              placeholder="Judo, Harlem, boxing"
               aria-label="Search events"
             />
           </div>
           <Button type="submit">Search</Button>
         </form>
       </search>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href={toggleHref(filters ?? {}, "activity", "Martial arts")}
+          className={buttonVariants({ variant: "cover", size: "lg" })}
+        >
+          {filters?.activity === "Martial arts" ? "All activities" : "Find martial arts"}
+        </Link>
+        <Link href="/organize" className="py-2 text-sm font-semibold underline underline-offset-4">
+          Teach a free class
+        </Link>
+      </div>
     </div>
   );
 }
@@ -148,12 +158,19 @@ export function DirectoryView({
         ...counts.activity,
       })
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([activity, count]) => ({ value: activity, label: activity, count })),
+        .map(([activity, count]) => ({
+          value: activity,
+          label: activity === "Martial arts" ? "Martial arts (incl. boxing and tai chi)" : activity,
+          count,
+        })),
     },
   ];
 
   const byDay = Map.groupBy(dated, (event) => event.day);
-  const hasFilters = activeFilters(filters).length > 0;
+  const active = activeFilters(filters);
+  const hasFilters = active.length > 0;
+  const onlyMartialArts = active.length === 1 && filters.activity === "Martial arts";
+  const onlyOngoing = dated.length === 0 && ongoing.length > 0 && !filters.day;
 
   const dayLead = (day: string) =>
     day === today ? "Today" : day === addDays(today, 1) ? "Tomorrow" : null;
@@ -177,7 +194,7 @@ export function DirectoryView({
 
             {/* The strip's bottom rule is the top of the filter row: one block of controls. */}
             <WeekStrip listings={week} filters={filters} />
-            <details className="group" open={hasFilters}>
+            <details className="group" open={hasFilters && !onlyMartialArts}>
               <summary className="group/summary flex items-baseline justify-between gap-3 border-b border-rule py-3">
                 <span className="type-label">Filters</span>
                 {hasFilters && (
@@ -199,7 +216,7 @@ export function DirectoryView({
             </details>
 
             {/* With nothing listed and nothing filtered, the empty state says it once. */}
-            {(dated.length > 0 || hasFilters) && (
+            {(dated.length > 0 || hasFilters || onlyOngoing) && (
               <p className="mt-2 text-sm text-muted-foreground">
                 {dated.length} {dated.length === 1 ? "event" : "events"}{" "}
                 {filters.day ? "on this day" : "this week"}
@@ -232,13 +249,13 @@ export function DirectoryView({
                 )}
               </p>
             )}
-            {failed && dated.length > 0 && (
+            {failed && (dated.length > 0 || onlyOngoing) && (
               <p className="text-sm text-muted-foreground">
                 Some events could not be loaded just now.
               </p>
             )}
 
-            {dated.length === 0 ? (
+            {onlyOngoing ? null : dated.length === 0 ? (
               <EmptyState filters={filters} failed={failed} otherDays={week.length > 0} />
             ) : (
               [...byDay.entries()].map(([day, rows], index) => {
@@ -297,7 +314,7 @@ export function DirectoryView({
         <div className="shell flex flex-wrap items-end justify-between gap-6 py-12 sm:py-16">
           <div>
             <h2 id="organize-band" className="type-title">
-              Run a free event? List it here.
+              Teach a free class in your neighborhood.
             </h2>
             <p className="mt-3 max-w-prose">
               Set how many can come, keep a waitlist, and check people in at the door with the code

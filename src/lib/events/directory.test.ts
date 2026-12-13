@@ -5,41 +5,46 @@ import type { ExternalEvent } from "@/server/external-feed";
 import { buildDirectory } from "./directory";
 import type { EventCardData } from "./schema";
 
+const native: EventCardData = {
+  eventId: "native",
+  meetingId: "meeting",
+  slug: "yoga",
+  title: "Morning Yoga",
+  organizer: "Fitness Club",
+  booking: "one_time",
+  activity: "Yoga",
+  venue: "Rec Center",
+  borough: "Bronx",
+  city: "New York",
+  ages: null,
+  latitude: null,
+  longitude: null,
+  day: "2026-11-12",
+  startTime: "09:00",
+  endTime: "10:00",
+  capacity: 6,
+  confirmed: 5,
+  open: true,
+};
+const external: Extract<ExternalEvent, { day: string }> = {
+  ...native,
+  key: "external",
+  discipline: null,
+  neighborhood: null,
+  eligibility: null,
+  registrationNotes: null,
+  registrationRequired: false,
+  borough: "Bronx",
+  city: "New York City",
+  title: "Community Yoga",
+  activity: "Yoga",
+  startTime: "08:00",
+  url: "https://example.org",
+  registrationUrl: null,
+  quote: "This class is free",
+  quoteUrl: "https://example.org/free",
+};
 it("merges both sources and counts each facet independently of its selection", () => {
-  const native: EventCardData = {
-    eventId: "native",
-    meetingId: "meeting",
-    slug: "yoga",
-    title: "Morning Yoga",
-    organizer: "Fitness Club",
-    booking: "one_time",
-    activity: "Yoga",
-    venue: "Rec Center",
-    borough: "Bronx",
-    city: "New York",
-    ages: null,
-    latitude: null,
-    longitude: null,
-    day: "2026-11-12",
-    startTime: "09:00",
-    endTime: "10:00",
-    capacity: 6,
-    confirmed: 5,
-    open: true,
-  };
-  const external: Extract<ExternalEvent, { day: string }> = {
-    ...native,
-    key: "external",
-    borough: "Bronx",
-    city: "New York City",
-    title: "Community Yoga",
-    activity: "Yoga",
-    startTime: "08:00",
-    url: "https://example.org",
-    registrationUrl: null,
-    quote: "This class is free",
-    quoteUrl: "https://example.org/free",
-  };
   const programs: ExternalEvent[] = [
     external,
     { ...external, key: "brooklyn", borough: "Brooklyn" },
@@ -61,4 +66,37 @@ it("merges both sources and counts each facet independently of its selection", (
   expect(week.some((event) => event.day === "2026-11-13")).toBe(true);
   expect(counts.borough).toEqual({ Bronx: 3, Brooklyn: 1 });
   expect(counts.activity).toEqual({ Yoga: 3, Running: 1 });
+});
+
+it("includes boxing and tai chi under martial arts while keeping narrower choices", () => {
+  const boxing = { ...native, activity: "Boxing", title: "Open gym" };
+  const classes: ExternalEvent[] = [
+    {
+      ...external,
+      activity: "Martial arts",
+      discipline: "Judo",
+      title: "Open mat",
+      neighborhood: "Harlem",
+    },
+    {
+      ...external,
+      key: "tai",
+      activity: "Tai chi",
+      title: "Morning practice",
+      day: null,
+      startTime: null,
+      endTime: null,
+      scheduleText: null,
+    },
+    external,
+  ];
+  const find = (activity: string, q?: string) => buildDirectory([boxing], classes, { activity, q });
+  const group = find("Martial arts");
+  expect(group.dated).toHaveLength(2);
+  expect(group.ongoing).toHaveLength(1);
+  expect(group.counts.activity["Martial arts"]).toBe(3);
+  expect(group.counts.borough.Bronx).toBe(3);
+  expect(find("Boxing").dated.map((event) => event.activity)).toEqual(["Boxing"]);
+  expect(find("Martial arts", "judo").dated).toHaveLength(1);
+  expect(find("Martial arts", "Harlem").dated).toHaveLength(1);
 });

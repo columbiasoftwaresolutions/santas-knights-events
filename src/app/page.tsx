@@ -15,7 +15,8 @@ import { DirectoryShell, DirectoryView } from "./directory-view";
 // No title here: a layout's title template skips the page beside it, so a title set here would
 // lose the site name. The home page takes the layout's default, which carries it.
 export const metadata = {
-  description: "Find free fitness events and ongoing programs across the five boroughs.",
+  description:
+    "Find free martial arts classes, fitness events and ongoing programs across the five boroughs.",
 };
 
 // The page frame renders instantly: the cover, the search box and the empty rules of the list. The

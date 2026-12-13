@@ -18,7 +18,10 @@ const hostOf = (url: string) => parseHttpUrl(url)?.hostname.replace(/^www\./, ""
 // One listing in the timeline: a ruled row, not a box. The row a map pin points at is tinted, and
 // pointing at a row inks its rule while the map lights its pin.
 export function EventCard({ event }: { event: DirectoryEvent }) {
-  const where = [event.venue, event.borough ?? event.city].filter(Boolean).join(", ");
+  const neighborhood = event.source === "external" ? event.neighborhood : null;
+  const where = [
+    ...new Set([event.venue, neighborhood, event.borough ?? event.city].filter(Boolean)),
+  ].join(", ");
   const registerHost =
     event.source === "external" && event.registrationUrl ? hostOf(event.registrationUrl) : null;
 
@@ -35,7 +38,7 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
             <span aria-hidden="true">·</span>{" "}
           </>
         )}
-        {event.activity}
+        {event.source === "external" ? (event.discipline ?? event.activity) : event.activity}
       </p>
       <h4 className="mt-1 type-subhead">
         {event.source === "native" ? (
@@ -57,6 +60,9 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
         </>
       ) : (
         <>
+          {event.eligibility && event.eligibility !== event.ages && (
+            <p className="mt-1 text-sm">{event.eligibility}</p>
+          )}
           {event.day === null && event.scheduleText && (
             <p className="mt-3 text-sm">{event.scheduleText}</p>
           )}
@@ -65,7 +71,9 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
               margins take that padding back so the line sits where a plain one would. */}
           <details className="group mt-1 -mb-2 text-sm open:mb-0">
             <summary className="group/summary flex items-baseline gap-2 py-2">
-              <span className="type-label">Free</span>
+              <span className="type-label">
+                {event.registrationRequired ? "Free with registration" : "Free"}
+              </span>
               <span className="min-w-0 truncate text-muted-foreground transition-colors duration-150 group-open:hidden group-hover/summary:text-foreground group-active/summary:text-foreground">
                 &ldquo;{event.quote}&rdquo;
               </span>
@@ -84,6 +92,9 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
               </OutboundLink>
             </blockquote>
           </details>
+          {event.registrationNotes && (
+            <p className="mt-3 text-sm wrap-anywhere">{event.registrationNotes}</p>
+          )}
           {event.registrationUrl && (
             <div className="mt-4">
               <OutboundLink

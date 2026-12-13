@@ -9,6 +9,11 @@ export type DirectoryEvent =
 type DatedEvent = Extract<DirectoryEvent, { day: string }>;
 type OngoingEvent = Extract<DirectoryEvent, { day: null }>;
 
+// Boxing and tai chi have their own filters as well as belonging to martial arts.
+function activitiesFor(activity: string) {
+  return activity === "Boxing" || activity === "Tai chi" ? [activity, "Martial arts"] : [activity];
+}
+
 export function buildDirectory(
   native: readonly EventCardData[],
   external: readonly ExternalEvent[],
@@ -27,9 +32,11 @@ export function buildDirectory(
 
   for (const event of all) {
     const { title, organizer, venue, city } = event;
+    const activities = activitiesFor(event.activity);
+    const details = event.source === "external" ? [event.discipline, event.neighborhood] : [];
     if (
       query &&
-      ![title, organizer, event.activity, venue, event.borough, city]
+      ![title, organizer, ...activities, venue, event.borough, city, ...details]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
@@ -38,7 +45,7 @@ export function buildDirectory(
       continue;
 
     const matchesBorough = !filters.borough || event.borough === filters.borough;
-    const matchesActivity = !filters.activity || event.activity === filters.activity;
+    const matchesActivity = !filters.activity || activities.includes(filters.activity);
     const matchesDay = !filters.day || event.day === null || event.day === filters.day;
     if (matchesBorough && matchesActivity) {
       if (event.day === null) ongoing.push(event);
@@ -48,7 +55,7 @@ export function buildDirectory(
       borough.set(event.borough, (borough.get(event.borough) ?? 0) + 1);
     }
     if (matchesDay && matchesBorough) {
-      activity.set(event.activity, (activity.get(event.activity) ?? 0) + 1);
+      for (const name of activities) activity.set(name, (activity.get(name) ?? 0) + 1);
     }
   }
 

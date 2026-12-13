@@ -20,6 +20,11 @@ interface ExternalEventDetails {
   latitude: number | null;
   longitude: number | null;
   ages: string | null;
+  discipline: string | null;
+  neighborhood: string | null;
+  eligibility: string | null;
+  registrationNotes: string | null;
+  registrationRequired: boolean;
   url: string;
   registrationUrl: string | null;
   // The source's own words for why this is free, and the page they are on.
@@ -65,6 +70,11 @@ export const externalUpcoming = Effect.fn("externalUpcoming")(function* (
         latitude: session.latitude,
         longitude: session.longitude,
         ages: session.ages,
+        discipline: session.discipline,
+        neighborhood: session.neighborhood,
+        eligibility: session.eligibility,
+        registrationNotes: session.registrationNotes,
+        registrationRequired: session.costStatus === "free_with_registration",
         url: session.sourceUrl,
         registrationUrl: session.registrationUrl,
         quote: session.evidence.quote,

@@ -16,10 +16,26 @@ it("keeps a free program's schedule text without assigning it a date", async () 
   const scheduleText = "Contact the organizer for the next class.";
   const programs = [
     makeListing(),
-    makeListing({ day: null, startTime: null, endTime: null, scheduleText }),
+    makeListing({
+      day: null,
+      startTime: null,
+      endTime: null,
+      scheduleText,
+      eligibility: "Veterans only",
+      registrationNotes: "Bring ID",
+    }),
   ];
   const repo = Layer.succeed(ListingRepo, { free: () => Effect.succeed(programs) });
   const { dated, undated } = await Effect.runPromise(externalUpcoming(repo));
   expect(dated).toHaveLength(1);
-  expect(undated).toMatchObject([{ day: null, startTime: null, endTime: null, scheduleText }]);
+  expect(undated).toMatchObject([
+    {
+      day: null,
+      startTime: null,
+      endTime: null,
+      scheduleText,
+      eligibility: "Veterans only",
+      registrationNotes: "Bring ID",
+    },
+  ]);
 });

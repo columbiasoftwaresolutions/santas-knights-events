@@ -26,10 +26,11 @@ const SITE_NAME = "Santa’s Knights";
 // on Vercel, Next resolves the share image against the deployment's own address.
 export const metadata: Metadata = {
   title: {
-    default: `Free fitness events in New York City · ${SITE_NAME}`,
+    default: `Free martial arts and fitness in NYC · ${SITE_NAME}`,
     template: `%s · ${SITE_NAME}`,
   },
-  description: "Find, join and organize free fitness events across New York City.",
+  description:
+    "Find, join and organize free martial arts and fitness classes across New York City.",
   applicationName: SITE_NAME,
   openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US" },
   twitter: { card: "summary_large_image" },
@@ -108,7 +109,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="shell grid gap-x-8 gap-y-10 py-12 text-sm sm:grid-cols-2 lg:grid-cols-12">
             <div className="lg:col-span-4">
               <p className="type-wordmark">Santa&rsquo;s Knights</p>
-              <p className="mt-2 type-label text-amber">Free fitness events · New York City</p>
+              <p className="mt-2 type-label text-amber">Free martial arts & fitness · NYC</p>
               <p className="mt-4 max-w-xs text-cover-foreground/75">
                 Santa&rsquo;s Knights, Inc. is a registered 501(c)(3) nonprofit in Harlem.
               </p>
