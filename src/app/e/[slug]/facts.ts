@@ -30,8 +30,15 @@ export function leadDate(dates: EventDate[]): EventDate | undefined {
   return dates.find(toCome) ?? dates.at(-1);
 }
 
-export function datesToCome(dates: EventDate[]): number {
-  return dates.filter(toCome).length;
+// Keep the exact session the visitor opened, even when it has since closed. Never
+// silently select a different date for a stale link.
+export function bookingDate(dates: EventDate[], meetingId?: string) {
+  const chosen = dates.find(({ meeting }) => meeting.id === meetingId);
+  return {
+    lead: chosen ?? leadDate(dates),
+    missing: Boolean(meetingId && !chosen),
+    selectedId: chosen && toCome(chosen) && chosen.offering.open ? chosen.offering.id : undefined,
+  };
 }
 
 // What one date says about itself. `live` is false for a date nobody can go to any more.

@@ -5,11 +5,12 @@ import { OutboundLink } from "@/components/outbound-link";
 import { buttonVariants } from "@/components/ui/button";
 import { longDay } from "@/lib/dates";
 import { timeRange, timesAre } from "@/lib/events/display";
+import { eventHref } from "@/lib/events/params";
 import type { EventPage } from "@/lib/events/schema";
 import type { Account } from "@/server/auth";
 
 import { rsvp } from "./actions";
-import { dateStatus, datesToCome, eventDates, leadDate } from "./facts";
+import { bookingDate, dateStatus, eventDates } from "./facts";
 import { RsvpForm } from "./rsvp-form";
 
 // The frame of the event page, which shows before the event has loaded.
@@ -37,34 +38,39 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 // One event as a visitor sees it. `account` is who is signed in, or null.
 //
 // The order is the order someone decides in: when, where and whether there is room, then the
-// RSVP box, then what to bring, the organizer's description and the full list of dates. From lg
+// RSVP box, then the organizer’s description and the full list of dates. From lg
 // the RSVP box sits beside all of it.
 export function EventView({
   slug,
   event,
   account,
+  meetingId,
 }: {
   slug: string;
   event: EventPage;
   account: Account | null;
+  meetingId?: string | undefined;
 }) {
   const cancelled = event.status === "cancelled";
   const openOfferings = event.offerings.filter((offering) => offering.open);
   const place = [event.address, event.borough, event.city].filter(Boolean).join(", ");
   const dates = eventDates(event);
-  const lead = leadDate(dates);
+  const eachDate = event.booking === "each_date";
+  const { lead, selectedId, missing } = bookingDate(dates, eachDate ? meetingId : undefined);
+  const returnTo = eventHref(slug, eachDate && !missing ? meetingId : undefined);
+  const signIn = `/sign-in?next=${encodeURIComponent(returnTo)}`;
   const leadStatus = lead && dateStatus(lead, cancelled);
   const off = leadStatus?.cancelled ? "text-muted-foreground line-through" : undefined;
-  // Dates booked one by one each have their own spots, so the lead date's count is not the
-  // whole story.
-  const spotsDiffer = event.booking === "each_date" && datesToCome(dates) > 1;
+  const otherDates = eachDate && openOfferings.length > 0 && !selectedId && meetingId && !missing;
 
   return (
     <>
       <header>
-        <p className="type-label text-muted-foreground">{event.activity}</p>
-        <h1 className="mt-2 max-w-3xl type-title">{event.title}</h1>
-        <p className="mt-3 font-semibold">Hosted by {event.organizer}</p>
+        <p className="font-semibold text-green">
+          Free {event.activity === "Other" ? "event" : event.activity.toLowerCase()}
+        </p>
+        <h1 className="mt-2 max-w-3xl type-title wrap-anywhere">{event.title}</h1>
+        <p className="mt-3 font-semibold wrap-anywhere">Hosted by {event.organizer}</p>
         {cancelled && (
           <p className="mt-4 border-l-4 border-destructive pl-3 type-subhead text-destructive">
             This event has been cancelled.
@@ -73,7 +79,12 @@ export function EventView({
       </header>
 
       <div className="mt-8 grid events-grid gap-y-10 sm:mt-10 lg:gap-x-12 lg:gap-y-0">
-        <dl className="min-w-0 border-t-2 border-ink lg:col-start-1">
+        <dl className="min-w-0 border-t-2 border-ink wrap-anywhere lg:col-start-1">
+          {missing && (
+            <Fact label="Date">
+              <p>That date is no longer listed. Check the schedule before you sign up.</p>
+            </Fact>
+          )}
           {lead && (
             <Fact label="When">
               {/* A date that is off is struck through, so nobody reads it as the plan. */}
@@ -107,12 +118,12 @@ export function EventView({
               </OutboundLink>
             </p>
           </Fact>
+          {event.ages && <Fact label="Ages">{event.ages}</Fact>}
+          {event.whatToBring && <Fact label="Bring">{event.whatToBring}</Fact>}
           {leadStatus && !cancelled && (
             <Fact label="Spots">
               <p className="type-subhead">{leadStatus.text}</p>
-              {spotsDiffer && (
-                <p className="mt-1 text-sm text-muted-foreground">Each date has its own spots.</p>
-              )}
+              {otherDates && <p className="mt-1 text-sm">You can still choose another date.</p>}
             </Fact>
           )}
         </dl>
@@ -121,52 +132,51 @@ export function EventView({
           <section
             id="rsvp"
             aria-labelledby="rsvp-heading"
-            className="scroll-mt-4 lg:col-start-2 lg:row-span-3 lg:row-start-1"
+            className="min-w-0 scroll-mt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
           >
-            <div className="border-2 border-ink bg-card p-5 lg:sticky lg:top-4">
+            <div className="border-t-4 border-primary bg-card p-5 sm:p-6 lg:sticky lg:top-4">
               <h2 id="rsvp-heading" className="type-heading">
-                RSVP
+                {openOfferings.length ? "Free RSVP" : "Registration closed"}
               </h2>
               <div className="mt-4 space-y-4">
+                {openOfferings.length > 0 && event.booking === "course" && (
+                  <p>One RSVP covers every date in this course.</p>
+                )}
                 {openOfferings.length === 0 ? (
-                  <p>RSVP is closed.</p>
-                ) : account ? (
-                  <>
-                    {event.booking === "course" && <p>One RSVP covers all dates in this course.</p>}
-                    <RsvpForm
-                      action={rsvp.bind(null, slug)}
-                      offerings={openOfferings}
-                      eachDate={event.booking === "each_date"}
-                    />
-                  </>
-                ) : (
-                  <Link
-                    href={`/sign-in?next=${encodeURIComponent(`/e/${slug}`)}`}
-                    className={buttonVariants({ size: "cta" })}
-                  >
-                    Sign in to RSVP
+                  <Link href="/" className="inline-block py-2 link">
+                    Find another class
                   </Link>
+                ) : account ? (
+                  <RsvpForm
+                    action={rsvp.bind(null, slug)}
+                    offerings={openOfferings}
+                    key={returnTo}
+                    eachDate={eachDate}
+                    selectedId={selectedId}
+                  />
+                ) : (
+                  <>
+                    <p>
+                      Sign up for yourself or your family. Each person gets their own ticket or
+                      waitlist spot.
+                    </p>
+                    <Link href={signIn} className={buttonVariants({ size: "cta" })}>
+                      Sign in to RSVP
+                    </Link>
+                    <p className="text-center text-sm">
+                      New here?{" "}
+                      <Link
+                        className="inline-block py-2 link"
+                        href={`/sign-up?next=${encodeURIComponent(returnTo)}`}
+                      >
+                        Create an account
+                      </Link>
+                    </p>
+                  </>
                 )}
               </div>
             </div>
           </section>
-        )}
-
-        {(event.whatToBring || event.ages) && (
-          // After the RSVP box on a phone, where it opens with its own rule. Beside the box on a
-          // desktop it carries on from the rows above.
-          <dl className="min-w-0 border-t-2 border-ink lg:col-start-1 lg:border-t-0">
-            {event.whatToBring && (
-              <Fact label="Bring">
-                <p>{event.whatToBring}</p>
-              </Fact>
-            )}
-            {event.ages && (
-              <Fact label="Ages">
-                <p>{event.ages}</p>
-              </Fact>
-            )}
-          </dl>
         )}
 
         {(event.description || dates.length > 1) && (
@@ -176,7 +186,9 @@ export function EventView({
                 <h2 id="about-heading" className="type-label text-muted-foreground">
                   About
                 </h2>
-                <p className="mt-3 type-prose whitespace-pre-wrap">{event.description}</p>
+                <p className="mt-3 type-prose wrap-anywhere whitespace-pre-wrap">
+                  {event.description}
+                </p>
               </section>
             )}
             {dates.length > 1 && (
@@ -204,17 +216,30 @@ export function EventView({
                             {timeRange(date.meeting.startTime, date.meeting.endTime)}
                           </span>
                         </p>
-                        <p
-                          className={
-                            status.live
-                              ? "text-sm font-semibold"
-                              : status.cancelled
-                                ? "text-sm font-semibold text-destructive"
-                                : "text-sm text-muted-foreground"
-                          }
-                        >
-                          {status.text}
-                        </p>
+                        {eachDate && status.live && date.offering.open && !account ? (
+                          <Link
+                            href={`/sign-in?next=${encodeURIComponent(eventHref(slug, date.meeting.id))}`}
+                            className="py-2 text-sm link"
+                          >
+                            {status.text}{" "}
+                            <span className="sr-only">
+                              Sign in for {longDay(date.meeting.day)} at{" "}
+                              {timeRange(date.meeting.startTime, null)}
+                            </span>
+                          </Link>
+                        ) : (
+                          <p
+                            className={
+                              status.live
+                                ? "text-sm font-semibold"
+                                : status.cancelled
+                                  ? "text-sm font-semibold text-destructive"
+                                  : "text-sm text-muted-foreground"
+                            }
+                          >
+                            {status.text}
+                          </p>
+                        )}
                       </li>
                     );
                   })}

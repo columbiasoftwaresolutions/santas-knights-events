@@ -38,18 +38,29 @@ export async function generateMetadata(
   };
 }
 
-export default function Page({ params }: PageProps<"/e/[slug]">) {
+export default function Page({ params, searchParams }: PageProps<"/e/[slug]">) {
   return (
     <EventFrame>
       <Suspense fallback={<p>Loading event…</p>}>
-        <Event params={params} />
+        <Event params={params} searchParams={searchParams} />
       </Suspense>
     </EventFrame>
   );
 }
 
-async function Event({ params }: { params: PageProps<"/e/[slug]">["params"] }) {
+async function Event({ params, searchParams }: PageProps<"/e/[slug]">) {
   const { slug } = await params;
-  const [event, account] = await Promise.all([getEvent(slug), currentAccount()]);
-  return <EventView slug={slug} event={event} account={account} />;
+  const [event, account, { meeting }] = await Promise.all([
+    getEvent(slug),
+    currentAccount(),
+    searchParams,
+  ]);
+  return (
+    <EventView
+      slug={slug}
+      event={event}
+      account={account}
+      meetingId={typeof meeting === "string" ? meeting : undefined}
+    />
+  );
 }

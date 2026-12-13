@@ -24,6 +24,17 @@ export async function rsvp(
     return { ok: false, message: "Enter up to six attendee names." };
   }
 
+  if (!names.length || names.some((name) => !name.trim())) {
+    return { ok: false, message: "Enter a name for each attendee." };
+  }
+  if (new Set(names.map((name) => name.trim().toLowerCase())).size !== names.length) {
+    return {
+      ok: false,
+      message: "Use a different name for each attendee. Add a last initial if needed.",
+    };
+  }
+  if (!selected.length) return { ok: false, message: "Choose at least one date." };
+
   const event = await attempt(eventBySlug(slug));
   if (!event.ok) return event;
   const offers = new Set(event.value.offerings.map((offering) => offering.id));

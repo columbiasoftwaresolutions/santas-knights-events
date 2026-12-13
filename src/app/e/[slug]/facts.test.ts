@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Meeting, Offering } from "@/lib/events/schema";
 
-import { dateStatus, eventDates, leadDate, shareDescription } from "./facts";
+import { bookingDate, dateStatus, eventDates, leadDate, shareDescription } from "./facts";
 
 const meeting = (day: string, over: Partial<Meeting> = {}): Meeting => ({
   id: day,
@@ -35,6 +35,26 @@ describe("the date an event page leads with", () => {
       offering([meeting("2026-12-16")]),
     ];
     expect(leadDay(offerings)).toBe("2026-12-16");
+  });
+
+  it("keeps the chosen time through sign-in even with two classes the same day", () => {
+    const morning = meeting("2026-12-16", { id: "morning", startTime: "09:00", endTime: "10:00" });
+    const evening = meeting("2026-12-16", { id: "evening" });
+    const dates = eventDates({
+      offerings: [offering([morning]), offering([evening], { id: "later" })],
+    });
+    const choice = bookingDate(dates, evening.id);
+    expect(choice.lead?.meeting.startTime).toBe("18:30");
+    expect(choice.selectedId).toBe("later");
+  });
+
+  it("never preselects a replacement when a linked date disappears or is cancelled", () => {
+    const cancelled = meeting("2026-12-16", { cancelled: true });
+    const dates = eventDates({
+      offerings: [offering([cancelled]), offering([meeting("2026-12-23")])],
+    });
+    expect(bookingDate(dates, cancelled.id).selectedId).toBeUndefined();
+    expect(bookingDate(dates, "missing").selectedId).toBeUndefined();
   });
 
   it("is the last date when none is still to come", () => {

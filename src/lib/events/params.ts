@@ -29,3 +29,8 @@ export function hrefFor(filters: Filters): string {
   const query = params.toString();
   return query ? `/?${query}` : "/";
 }
+
+// Only individually bookable dates have a separate RSVP. A course has one signup for all dates.
+export function eventHref(slug: string, meetingId?: string): string {
+  return `/e/${slug}${meetingId ? `?meeting=${encodeURIComponent(meetingId)}` : ""}`;
+}

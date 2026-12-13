@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { DirectoryEvent } from "@/lib/events/directory";
 import { availability, timeRange } from "@/lib/events/display";
 import { cardAnchor, mapEventId } from "@/lib/events/map";
+import { eventHref } from "@/lib/events/params";
 import { parseHttpUrl } from "@/lib/listings/url";
 
 import { OutboundLink } from "./outbound-link";
@@ -42,7 +43,13 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
       </p>
       <h4 className="mt-1 type-subhead">
         {event.source === "native" ? (
-          <Link href={`/e/${event.slug}`} className={titleLink}>
+          <Link
+            href={eventHref(
+              event.slug,
+              event.booking === "each_date" ? event.meetingId : undefined,
+            )}
+            className={titleLink}
+          >
             {event.title}
           </Link>
         ) : (
