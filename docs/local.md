@@ -42,7 +42,7 @@ Each example account uses the password `local-pass`.
 2. [Create an account](http://localhost:3000/sign-up) with a fake email and at least eight password characters. No email confirmation is needed. Join the waitlist for the first date and reserve the second.
 3. As the host, raise capacity on the first date to two. Refresh My events in the attendee window and check that the waiting ticket is confirmed.
 4. Report the event as the attendee. Review it as staff. Check the public page before and after hiding and restoring it.
-5. As the host, create and publish a one-time event or a course, edit dates, add another registered organizer and try cancellation.
+5. As the host, create and publish a one-time event or a course, edit dates and try cancellation. Adding teammates is not available yet.
 
 ## Delete and recreate an account
 
