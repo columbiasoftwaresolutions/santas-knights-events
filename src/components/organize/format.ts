@@ -15,6 +15,9 @@ export const longDate = (day: string) => `${longDay(day)}, ${day.slice(0, 4)}`;
 export const timeRange = ({ startTime, endTime }: Pick<MeetingInput, "startTime" | "endTime">) =>
   displayTimeRange(startTime, endTime);
 
+// How many people a date or course holds: "1 spot", "12 spots".
+export const spots = (capacity: number) => (capacity === 1 ? "1 spot" : `${capacity} spots`);
+
 // Draft is quiet, published is green, cancelled is red.
 export const STATUS_VARIANT = {
   draft: "default",

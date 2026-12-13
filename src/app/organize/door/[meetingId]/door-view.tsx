@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { addWalkInAction, checkInAction } from "@/app/organize/actions";
 import { ActionForm } from "@/components/organize/action-form";
-import { longDate, timeRange } from "@/components/organize/format";
+import { longDate, spots, timeRange } from "@/components/organize/format";
 import { Roster } from "@/components/organize/roster";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -60,7 +60,7 @@ export function DoorView({
         </span>{" "}
         <span className="text-muted-foreground">
           checked in, {entries.length - confirmed.length} waitlisted
-          {offering?.capacity ? `, ${offering.capacity} spots` : ""}
+          {offering?.capacity ? `, ${spots(offering.capacity)}` : ""}
         </span>
       </p>
       {/* The walk-in form is under the list, so a queue of tickets comes first. */}

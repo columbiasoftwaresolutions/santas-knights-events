@@ -10,7 +10,13 @@ import {
 } from "@/app/organize/actions";
 import { ActionForm } from "@/components/organize/action-form";
 import { DateFields, DateListFields } from "@/components/organize/date-fields";
-import { longDate, STATUS_LABEL, STATUS_VARIANT, timeRange } from "@/components/organize/format";
+import {
+  longDate,
+  STATUS_LABEL,
+  STATUS_VARIANT,
+  spots,
+  timeRange,
+} from "@/components/organize/format";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -95,7 +101,7 @@ function Spots({ event, offering }: { event: EventPage; offering: Offering }) {
     <div className="pb-4">
       <p className="text-sm">
         {confirmed} confirmed, {waitlisted} waitlisted,{" "}
-        {capacity === null ? "no limit" : `${capacity} spots`}
+        {capacity === null ? "no limit" : spots(capacity)}
       </p>
       {event.status !== "cancelled" && offering.meetings.some((date) => !date.cancelled) && (
         <details className="mt-3">
