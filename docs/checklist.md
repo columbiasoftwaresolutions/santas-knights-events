@@ -32,7 +32,7 @@
 
 - [ ] Add to calendar (an `.ics` download; no outside service)
 - [ ] Share button
-- [ ] Link preview image for shared links (the title already shows)
+- [ ] Event-specific preview images for shared links (currently shared across the site)
 - [ ] Cover image upload (Supabase Storage)
 - [ ] Show how many are going
 - [ ] Missing events answer 404, not 200 (the page already says "not found")
