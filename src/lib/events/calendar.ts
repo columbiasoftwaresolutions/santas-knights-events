@@ -2,7 +2,7 @@ import type { Ticket } from "./schema";
 
 // Month grids for the dates a visitor has signed up for. Pure, so it is tested without a page.
 
-export interface CalendarEntry {
+interface CalendarEntry {
   slug: string;
   title: string;
   startTime: string;

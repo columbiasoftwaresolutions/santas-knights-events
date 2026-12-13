@@ -5,7 +5,7 @@ import type { EventPage, Meeting, Offering } from "@/lib/events/schema";
 // The facts the event page leads with, worked out from the event. Pure, so they are tested
 // without a page.
 
-export interface EventDate {
+interface EventDate {
   meeting: Meeting;
   // What the date is booked through: it holds the spots.
   offering: Offering;

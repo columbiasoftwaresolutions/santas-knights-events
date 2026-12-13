@@ -10,14 +10,14 @@ import type { DirectoryEvent } from "./directory";
 export const NYC_BOUNDS = { west: -74.26, south: 40.49, east: -73.69, north: 40.92 } as const;
 
 // Plain data on purpose: this crosses from the server page into the client map.
-export interface MapPinListing {
+interface MapPinListing {
   id: string;
   // The id of the first card for this listing, so a pin can point at it.
   anchor: string;
   title: string;
 }
 
-export interface MapPin {
+interface MapPin {
   key: string;
   latitude: number;
   longitude: number;

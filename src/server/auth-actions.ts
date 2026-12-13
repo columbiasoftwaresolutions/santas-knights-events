@@ -9,7 +9,7 @@ import { adminEnv } from "./supabase-env";
 import { sessionClient } from "./supabase-session";
 
 // What the form shows after a refused attempt. The email is kept, the password never is.
-export interface CredentialsState {
+interface CredentialsState {
   email: string;
   error?: string;
   field?: "email" | "password";

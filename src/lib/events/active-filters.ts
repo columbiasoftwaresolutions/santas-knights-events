@@ -2,7 +2,7 @@ import { shortDate } from "@/lib/dates";
 
 import type { Filters } from "./schema";
 
-export interface ActiveFilter {
+interface ActiveFilter {
   key: keyof Filters;
   label: string;
 }

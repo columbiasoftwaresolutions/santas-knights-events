@@ -23,7 +23,7 @@ export const ACTIVITIES = [
 export const Activity = Schema.Literals(ACTIVITIES);
 export type Activity = typeof Activity.Type;
 
-export const BOOKINGS = ["one_time", "each_date", "course"] as const;
+const BOOKINGS = ["one_time", "each_date", "course"] as const;
 export const Booking = Schema.Literals(BOOKINGS);
 export type Booking = typeof Booking.Type;
 
@@ -92,7 +92,7 @@ export type NewEvent = typeof NewEvent.Type;
 // --- What the pages read -----------------------------------------------------
 
 export type EventStatus = "draft" | "published" | "cancelled";
-export type RegistrationStatus = "confirmed" | "waitlisted" | "cancelled";
+type RegistrationStatus = "confirmed" | "waitlisted" | "cancelled";
 
 export interface Meeting {
   id: string;
