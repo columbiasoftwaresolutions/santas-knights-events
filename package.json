@@ -67,7 +67,7 @@
     "*.{js,mjs,cjs,json,jsonc,css}": "oxfmt --no-error-on-unmatched-pattern"
   },
   "engines": {
-    "node": ">=22.22.1"
+    "node": "24.x"
   },
   "packageManager": "pnpm@10.6.5"
 }
