@@ -28,7 +28,7 @@ function Cover({ children }: { children?: ReactNode }) {
     <div className="bg-cover text-cover-foreground on-cover">
       <div className="shell pt-6 pb-8 sm:pt-8">
         <div className="grid events-grid items-center lg:gap-12">
-          <h1 className="type-display">
+          <h1 className="type-cover-title">
             Free martial arts
             <br />
             &amp; fitness in NYC
@@ -82,7 +82,7 @@ function SearchForm({ filters }: { filters?: Filters }) {
           href={toggleHref(filters ?? {}, "activity", "Martial arts")}
           className={buttonVariants({ variant: "cover", size: "lg" })}
         >
-          {filters?.activity === "Martial arts" ? "All activities" : "Find martial arts"}
+          {filters?.activity === "Martial arts" ? "All activities" : "Martial arts"}
         </Link>
         <Link
           href="/organize"

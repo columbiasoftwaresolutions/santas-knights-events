@@ -199,11 +199,14 @@
    do not put text-{size}, leading-*, tracking-*, font-{weight} or font-heading beside one. */
 
 /* The home headline only. */
-@utility type-display {
+@utility type-cover-title {
   font-family: var(--font-heading);
   font-stretch: 78%;
   font-weight: 800;
-  font-size: clamp(2rem, 12.5vw, 3rem);
+  font-size: 3rem;
+  @media (width < 23rem) {
+    font-size: 2.5rem;
+  }
   line-height: 0.95;
   letter-spacing: -0.015em;
   font-variant-numeric: lining-nums proportional-nums;

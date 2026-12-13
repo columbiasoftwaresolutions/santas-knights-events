@@ -3,6 +3,7 @@ import { Archivo, Hanken_Grotesk } from "next/font/google";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
+import { ClassBelt } from "@/components/class-belt";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { currentAccount } from "@/server/auth";
 import { signOut } from "@/server/auth-actions";
@@ -77,10 +78,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <header className="bg-cover text-cover-foreground on-cover">
-          <div className="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 sm:py-4">
+          <div className="shell flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-3 sm:gap-x-6 sm:py-4">
             <Link href="/" className="type-wordmark">
               Santa&rsquo;s Knights
             </Link>
+            <div className="w-16 sm:hidden">
+              <ClassBelt />
+            </div>
             {/* On a phone the links take a row of their own, with the session button at its end. */}
             <nav
               aria-label="Site"
