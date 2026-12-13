@@ -21,7 +21,11 @@ const hostOf = (url: string) => parseHttpUrl(url)?.hostname.replace(/^www\./, ""
 export function EventCard({ event }: { event: DirectoryEvent }) {
   const neighborhood = event.source === "external" ? event.neighborhood : null;
   const where = [
-    ...new Set([event.venue, neighborhood, event.borough ?? event.city].filter(Boolean)),
+    ...new Set(
+      [...(event.venue?.split(", ") ?? []), neighborhood, event.borough ?? event.city].filter(
+        Boolean,
+      ),
+    ),
   ].join(", ");
   const registerHost =
     event.source === "external" && event.registrationUrl ? hostOf(event.registrationUrl) : null;
@@ -30,7 +34,7 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
     <li
       id={cardAnchor(event)}
       data-listing={mapEventId(event)}
-      className="scroll-mt-14 border-b border-rule py-5 transition-colors duration-150 target:-mx-3 target:bg-accent target:px-3 focus-within:border-ink hover:border-ink active:border-ink"
+      className="scroll-mt-14 border-b border-rule py-5 wrap-anywhere transition-colors duration-150 target:-mx-3 target:bg-accent target:px-3 focus-within:border-ink hover:border-ink active:border-ink"
     >
       <p className="text-sm font-semibold text-muted-foreground">
         {event.startTime && (
@@ -78,7 +82,7 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
               margins take that padding back so the line sits where a plain one would. */}
           <details className="group mt-1 -mb-2 text-sm open:mb-0">
             <summary className="group/summary flex items-baseline gap-2 py-2">
-              <span className="type-label">
+              <span className="shrink-0 font-semibold text-green">
                 {event.registrationRequired ? "Free with registration" : "Free"}
               </span>
               <span className="min-w-0 truncate text-muted-foreground transition-colors duration-150 group-open:hidden group-hover/summary:text-foreground group-active/summary:text-foreground">
@@ -106,10 +110,11 @@ export function EventCard({ event }: { event: DirectoryEvent }) {
             <div className="mt-4">
               <OutboundLink
                 href={event.registrationUrl}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "outline", size: "destination" })}
               >
-                Register
-                {registerHost ? ` on ${registerHost}` : ""}
+                <span className="min-w-0 wrap-anywhere whitespace-normal">
+                  Register{registerHost ? ` on ${registerHost}` : ""}
+                </span>
                 <span className="sr-only"> for {event.title}</span>
               </OutboundLink>
             </div>

@@ -203,7 +203,7 @@
   font-family: var(--font-heading);
   font-stretch: 78%;
   font-weight: 800;
-  font-size: 3rem;
+  font-size: clamp(2rem, 12.5vw, 3rem);
   line-height: 0.95;
   letter-spacing: -0.015em;
   font-variant-numeric: lining-nums proportional-nums;
@@ -352,23 +352,6 @@
 
 @utility on-primary {
   --ring: var(--primary-foreground);
-}
-
-/* The brush stroke under one word. Used once on the whole site, under "Free" in the home
-   headline. The stroke is a mask, so it takes the red from the theme. */
-@utility swash {
-  position: relative;
-  white-space: nowrap;
-  &::after {
-    content: "";
-    position: absolute;
-    inset-inline: -0.03em -0.06em;
-    bottom: 0.02em;
-    height: 0.13em;
-    background: var(--primary);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M1 8.8C30 5 82 2.6 134 2.3c26-.1 48 .5 65 1.7-20 .3-44 1.2-70 2.7C84 9.2 38 11 3 11.7 1.2 11.8.2 9.6 1 8.8Z'/%3E%3C/svg%3E")
-      center / 100% 100% no-repeat;
-  }
 }
 
 /* THE MAP

@@ -84,7 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {/* On a phone the links take a row of their own, with the session button at its end. */}
             <nav
               aria-label="Site"
-              className="flex w-full items-center gap-5 text-sm font-semibold sm:w-auto"
+              className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold sm:w-auto sm:gap-x-5"
             >
               <Link href="/" className={bandLink}>
                 Events

@@ -53,7 +53,11 @@ export function EventView({
 }) {
   const cancelled = event.status === "cancelled";
   const openOfferings = event.offerings.filter((offering) => offering.open);
-  const place = [event.address, event.borough, event.city].filter(Boolean).join(", ");
+  const place = [
+    ...new Set(
+      [event.address, event.borough, event.city].filter((value) => value && value !== event.venue),
+    ),
+  ].join(", ");
   const dates = eventDates(event);
   const eachDate = event.booking === "each_date";
   const { lead, selectedId, missing } = bookingDate(dates, eachDate ? meetingId : undefined);
@@ -71,6 +75,11 @@ export function EventView({
         </p>
         <h1 className="mt-2 max-w-3xl type-title wrap-anywhere">{event.title}</h1>
         <p className="mt-3 font-semibold wrap-anywhere">Hosted by {event.organizer}</p>
+        {openOfferings.length > 0 && !cancelled && (
+          <a href="#rsvp" className="mt-1 inline-block py-3 text-sm link lg:hidden">
+            Go to RSVP
+          </a>
+        )}
         {cancelled && (
           <p className="mt-4 border-l-4 border-destructive pl-3 type-subhead text-destructive">
             This event has been cancelled.

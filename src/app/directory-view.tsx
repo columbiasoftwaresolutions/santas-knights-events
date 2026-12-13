@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ClassBelt } from "@/components/class-belt";
 import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
 import { EventMap } from "@/components/event-map";
@@ -26,14 +27,16 @@ function Cover({ children }: { children?: ReactNode }) {
   return (
     <div className="bg-cover text-cover-foreground on-cover">
       <div className="shell pt-6 pb-8 sm:pt-8">
-        <h1 className="max-w-4xl type-display">
-          <span className="swash">Free</span> martial arts & fitness in NYC
-        </h1>
-        {/* Not on a phone: the first listing has to stay on the first screen. One line beside the
-            one-line headline on a desktop; two even lines where the headline also takes two. */}
-        <p className="mt-4 hidden max-w-4xl text-balance text-cover-foreground/80 sm:block">
-          Find a class for kids, teens or adults. Check each listing for ages and how to join.
-        </p>
+        <div className="grid events-grid items-center lg:gap-12">
+          <h1 className="type-display">
+            Free martial arts
+            <br />
+            &amp; fitness in NYC
+          </h1>
+          <div className="hidden lg:block">
+            <ClassBelt />
+          </div>
+        </div>
         {children}
       </div>
       {/* The headline's line height is not a whole number of pixels, so the cover can end between
@@ -63,25 +66,28 @@ function SearchForm({ filters }: { filters?: Filters }) {
           {Object.entries(filters ?? {}).map(([k, v]) =>
             v && k !== "q" ? <input key={k} type="hidden" name={k} value={v} /> : null,
           )}
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <Input
               name="q"
               defaultValue={filters?.q}
-              placeholder="Judo, Harlem, boxing"
-              aria-label="Search events"
+              placeholder="Class or place"
+              aria-label="Search by class, host or place"
             />
           </div>
           <Button type="submit">Search</Button>
         </form>
       </search>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-5 lg:justify-center">
         <Link
           href={toggleHref(filters ?? {}, "activity", "Martial arts")}
           className={buttonVariants({ variant: "cover", size: "lg" })}
         >
           {filters?.activity === "Martial arts" ? "All activities" : "Find martial arts"}
         </Link>
-        <Link href="/organize" className="py-2 text-sm font-semibold underline underline-offset-4">
+        <Link
+          href="/organize"
+          className="py-3 text-sm font-semibold underline underline-offset-4 hover:decoration-2"
+        >
           Teach a free class
         </Link>
       </div>
@@ -210,7 +216,7 @@ export function DirectoryView({
             <details className="group" key={hrefFor(filters)}>
               <summary className="group/summary flex items-baseline justify-between gap-3 border-b border-rule py-3">
                 <span className="min-w-0 font-semibold">
-                  {hasFilters ? "Filters" : "Filter by time, borough or activity"}
+                  {hasFilters ? "Filters" : "Time, borough & activity"}
                 </span>
                 {hasFilters && (
                   <span className="min-w-0 truncate text-sm text-muted-foreground">
@@ -232,9 +238,13 @@ export function DirectoryView({
 
             {/* With nothing listed and nothing filtered, the empty state says it once. */}
             {(dated.length > 0 || hasFilters || onlyOngoing) && (
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
                 {onlyOngoing ? (
-                  "No confirmed dates this week"
+                  failed ? (
+                    "Showing ongoing programs"
+                  ) : (
+                    "No confirmed dates this week"
+                  )
                 ) : (
                   <>
                     {dated.length} {dated.length === 1 ? "event" : "events"}{" "}
@@ -242,31 +252,21 @@ export function DirectoryView({
                   </>
                 )}
                 {ongoing.length > 0 && !onlyOngoing && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a href="#ongoing" className="inline-block py-2 link">
-                      {ongoing.length} ongoing {ongoing.length === 1 ? "program" : "programs"}
-                    </a>
-                  </>
+                  <a href="#ongoing" className="inline-block py-2 link">
+                    {ongoing.length} ongoing {ongoing.length === 1 ? "program" : "programs"}
+                  </a>
                 )}
                 {map.placed > 0 && (
                   <span className="lg:hidden">
-                    {" "}
-                    ·{" "}
                     <a href="#map" className="inline-block py-2 link">
                       Map
                     </a>
                   </span>
                 )}
                 {hasFilters && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <Link href="/" className="inline-block py-2 link">
-                      Clear filters
-                    </Link>
-                  </>
+                  <Link href="/" className="inline-block py-2 link">
+                    Clear filters
+                  </Link>
                 )}
               </p>
             )}
@@ -318,14 +318,38 @@ export function DirectoryView({
             )}
           </section>
 
-          <aside id="map" className="scroll-mt-4">
-            <div className="lg:sticky lg:top-4">
-              <h2 className="border-t-2 border-ink pt-3 type-label">On the map</h2>
-              <div className="mt-3">
-                <EventMap data={map} boroughHrefs={boroughHrefs} />
+          {map.placed > 0 ? (
+            <aside id="map" className="scroll-mt-4">
+              <div className="lg:sticky lg:top-4">
+                <h2 className="border-t-2 border-ink pt-3 type-subhead">On the map</h2>
+                <div className="mt-3">
+                  <EventMap data={map} boroughHrefs={boroughHrefs} />
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          ) : map.unplacedByBorough.length > 0 ? (
+            <aside id="map" aria-labelledby="borough-heading">
+              <h2 id="borough-heading" className="border-t-2 border-ink pt-3 type-subhead">
+                Browse by borough
+              </h2>
+              <ul className="mt-3 divide-y divide-rule border-y border-rule">
+                {map.unplacedByBorough.map(({ borough, count }) => (
+                  <li key={borough}>
+                    <Link
+                      href={toggleHref(filters, "borough", borough)}
+                      className="flex items-center justify-between gap-3 py-3 link"
+                    >
+                      {filters.borough === borough ? "All boroughs" : borough}
+                      {filters.borough !== borough && <span>{count}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Check the organizer’s page for the exact meeting place.
+              </p>
+            </aside>
+          ) : null}
         </div>
       </main>
 

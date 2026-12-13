@@ -40,6 +40,8 @@ const buttonVariants = cva(
         sm: "h-7 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         // 40px: the header button and buttons inside dense rows. Smaller than default.
         lg: "h-10 gap-1.5 px-4 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        // External registration destinations can have long host names.
+        destination: "min-h-11 max-w-full gap-2 px-4 py-2 text-sm",
         // 48px and full width: the one action of a form (RSVP, Sign in).
         cta: "h-12 w-full gap-2 px-6 text-base",
         // 56px: the one button on a screen used standing up (check-in).
