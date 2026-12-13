@@ -42,6 +42,10 @@ const optionalText = (max: number) =>
 
 export const PersonName = trimmed(80);
 export const OrganizationName = trimmed(80);
+// Why staff decided something. Only staff see it.
+export const StaffNote = Schema.Trim.check(
+  Schema.makeFilter((s: string) => s.length <= 500 || "Use at most 500 characters"),
+);
 // null means unlimited.
 export const Capacity = Schema.NullOr(
   Schema.Int.check(Schema.makeFilter((n: number) => (n >= 1 && n <= 10_000) || "Use 1 to 10,000")),
@@ -130,7 +134,10 @@ export interface EventPage {
   ages: string | null;
   whatToBring: string | null;
   status: EventStatus;
+  // Staff took the event or its host offline.
   hidden: boolean;
+  // Staff have approved the host. Nothing is public before that.
+  approved: boolean;
   organizer: string;
   organizationId: string;
   offerings: Offering[];
@@ -190,10 +197,34 @@ export interface OrganizerEvent {
   slug: string;
   title: string;
   status: EventStatus;
+  approved: boolean;
   organizer: string;
   nextDay: string | null;
   confirmed: number;
   waitlisted: number;
+}
+
+// A host as staff see it.
+export interface ReviewedHost {
+  id: string;
+  name: string;
+  state: "waiting" | "approved" | "suspended";
+  since: string;
+  // The reason given with the latest decision.
+  note: string | null;
+  emails: string[];
+  events: {
+    id: string;
+    slug: string;
+    title: string;
+    activity: string;
+    description: string;
+    ages: string | null;
+    place: string;
+    status: EventStatus;
+    hidden: boolean;
+    nextDay: string | null;
+  }[];
 }
 
 export const TIMES = ["Morning", "Afternoon", "Evening"] as const;

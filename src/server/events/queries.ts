@@ -57,9 +57,19 @@ export const offeringLocks = Effect.fn("offeringLocks")(function* (where: Fragme
   `;
 });
 
+// What staff have taken offline: the event itself, or everything of its host.
+export const takenDown = (sql: SqlClient) => sql`
+  (e.hidden_at is not null or org.hidden_at is not null)
+`;
+
+// The public sees an event only once staff have approved its host.
+export const publicHost = (sql: SqlClient) => sql`
+  (org.approved_at is not null and not ${takenDown(sql)})
+`;
+
 // Each offering has its own deadline. A course shares one offering across its dates.
 export const signupOpen = (sql: SqlClient) => sql`
-  (e.status = 'published' and e.hidden_at is null and org.hidden_at is null
+  (e.status = 'published' and ${publicHost(sql)}
     and coalesce(first_live.starts_at > statement_timestamp(), false))
 `;
 
@@ -149,7 +159,7 @@ export const eventPage = Effect.fn("eventPage")(function* (where: Fragment) {
     select e.id, e.slug, e.title, e.description, e.activity, e.booking,
       e.venue, e.address, e.city, e.borough, e.latitude, e.longitude, e.timezone,
       e.ages, e.what_to_bring as "whatToBring", e.status,
-      (e.hidden_at is not null or org.hidden_at is not null) as hidden,
+      ${takenDown(sql)} as hidden, org.approved_at is not null as approved,
       org.name as organizer, org.id as "organizationId",
       coalesce((
         select json_agg(json_build_object('id', o.id, 'capacity', o.capacity,
@@ -173,7 +183,9 @@ export const tickets = Effect.fn("tickets")(function* (where: Fragment) {
         where prior.offering_id = r.offering_id and prior.status = 'waitlisted' and prior.seq <= r.seq
       ) end as "waitlistPosition",
       json_build_object('slug', e.slug, 'title', e.title, 'venue', e.venue, 'address', e.address,
-        'organizer', org.name, 'timezone', e.timezone, 'status', e.status) as event,
+        'organizer', org.name, 'timezone', e.timezone,
+        -- Nobody should travel to a class staff have taken offline.
+        'status', case when ${takenDown(sql)} then 'cancelled' else e.status end) as event,
       ${meetings(sql)} as meetings,
       (r.status <> 'cancelled' and coalesce(first_live.starts_at > statement_timestamp(), false)) as "canCancel"
     from app.registrations r join app.offerings o on o.id = r.offering_id

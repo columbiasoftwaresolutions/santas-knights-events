@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { longDate, STATUS_LABEL, STATUS_VARIANT } from "@/components/organize/format";
+import { inReview, longDate, STATUS_LABEL, STATUS_VARIANT } from "@/components/organize/format";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import type { OrganizerEvent } from "@/lib/events/schema";
@@ -32,7 +32,11 @@ export function MyEventsView({ events }: { events: OrganizerEvent[] }) {
                   {event.title}
                 </Link>
               </h2>
-              <Badge variant={STATUS_VARIANT[event.status]}>{STATUS_LABEL[event.status]}</Badge>
+              {inReview(event) ? (
+                <Badge>In review</Badge>
+              ) : (
+                <Badge variant={STATUS_VARIANT[event.status]}>{STATUS_LABEL[event.status]}</Badge>
+              )}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               <span className="font-semibold text-foreground">

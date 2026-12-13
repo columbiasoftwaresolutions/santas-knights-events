@@ -364,7 +364,7 @@ export const setCapacity = Effect.fn("setCapacity")(function* (
 export const myEvents = Effect.fn("myEvents")(function* (actor: Account) {
   const sql = yield* SqlClient;
   const events = yield* sql<OrganizerEvent>`
-    select e.id, e.slug, e.title, e.status, org.name as organizer,
+    select e.id, e.slug, e.title, e.status, org.name as organizer, org.approved_at is not null as approved,
       to_char(next_date.starts_at at time zone e.timezone, 'YYYY-MM-DD') as "nextDay",
       seats.confirmed, seats.waitlisted
     from app.events e join app.organizations org on org.id = e.org_id

@@ -52,6 +52,13 @@ export const account = Effect.fn("testAccount")(function* (name: string) {
   return actor;
 });
 
+export const staffAccount = Effect.fn("testStaffAccount")(function* () {
+  const sql = yield* SqlClient;
+  const actor = yield* account("staff");
+  yield* sql`insert into app.staff (user_id) values (${actor.id})`;
+  return actor;
+});
+
 export const date = (day: string) => ({ day, startTime: "09:00", endTime: "10:00" });
 export const newEvent = (overrides: Partial<NewEvent> = {}): NewEvent => ({
   details: {
@@ -71,9 +78,12 @@ export const newEvent = (overrides: Partial<NewEvent> = {}): NewEvent => ({
   ...overrides,
 });
 
+// An event whose host staff have already approved.
 export const fixture = Effect.fn("eventFixture")(function* (input = newEvent(), publish = true) {
+  const sql = yield* SqlClient;
   const owner = yield* account("owner");
   const orgId = yield* createOrganization(owner, "Park Club");
+  yield* sql`update app.organizations set approved_at = now() where id = ${orgId}`;
   const { id, slug } = yield* createEvent(owner, orgId, input);
   if (publish) yield* publishEvent(owner, id);
   const event = yield* manageEvent(owner, id);

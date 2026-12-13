@@ -17,10 +17,11 @@ import {
   setLocation,
   updateDetails,
 } from "./manage";
-import { addMember, listMembers, myOrganizations } from "./organizers";
+import { addMember, createOrganization, listMembers, myOrganizations } from "./organizers";
 import { eventBySlug, upcoming } from "./public";
 import { cancelRegistration, myTickets, register, ticketByCode } from "./registrations";
-import { account, date, fixture, newEvent, testDatabase } from "./test-support";
+import { hostsToReview, reviewHost, setEventHidden } from "./staff";
+import { account, date, fixture, newEvent, staffAccount, testDatabase } from "./test-support";
 
 const { db, run, setup, close } = testDatabase();
 beforeAll(setup, 20_000);
@@ -149,6 +150,44 @@ it("does not promote or take new sign-ups while the organization is hidden", asy
   const [newcomer] = await run(register(owner, [offering.id], ["New"]));
   expect((await run(ticketByCode(waiting!.code))).status).toBe("confirmed");
   expect(newcomer?.status).toBe("waitlisted");
+});
+
+it("keeps a new host's event private until staff approve the host", async () => {
+  const staff = await run(staffAccount());
+  const host = await run(account("new-host"));
+  const family = await run(account("family"));
+  const orgId = await run(createOrganization(host, "New Dojo"));
+  const { id, slug } = await run(createEvent(host, orgId, newEvent()));
+  await run(publishEvent(host, id));
+  const offeringId = (await run(manageEvent(host, id))).offerings[0]!.id;
+  await expect(run(eventBySlug(slug))).rejects.toMatchObject({ _tag: "NotFound" });
+  await expect(run(register(family, [offeringId], ["Child"]))).rejects.toMatchObject({
+    _tag: "Closed",
+  });
+  expect((await run(hostsToReview(staff))).find((found) => found.id === orgId)).toMatchObject({
+    state: "waiting",
+    emails: [host.email],
+    events: [{ id }],
+  });
+  await run(reviewHost(staff, orgId, "approved", ""));
+  expect((await run(eventBySlug(slug))).id).toBe(id);
+  expect((await run(register(family, [offeringId], ["Child"])))[0]?.status).toBe("confirmed");
+});
+
+it("takes a suspended host offline, warns ticket holders and closes the sign-up list", async () => {
+  const staff = await run(staffAccount());
+  const family = await run(account("family"));
+  const { owner, orgId, slug, offering, meetingId } = await run(fixture());
+  const [guest] = await run(register(family, [offering.id], ["Child"]));
+  await run(reviewHost(staff, orgId, "suspended", "Complaint"));
+  await expect(run(eventBySlug(slug))).rejects.toMatchObject({ _tag: "NotFound" });
+  expect((await run(ticketByCode(guest!.code))).event.status).toBe("cancelled");
+  for (const read of [roster(owner, meetingId), findForCheckIn(owner, guest!.code)]) {
+    await expect(run<unknown, unknown>(read)).rejects.toMatchObject({ _tag: "Forbidden" });
+  }
+  await run(reviewHost(staff, orgId, "approved", ""));
+  expect((await run(ticketByCode(guest!.code))).event.status).toBe("published");
+  expect(await run(roster(owner, meetingId))).toHaveLength(1);
 });
 
 it("checks in only confirmed attendees on their own live date and permits walk-ins at capacity", async () => {
@@ -312,6 +351,10 @@ it("refuses every organizer operation to a nonmember", async () => {
     addWalkIn: addWalkIn(outsider, meetingId, "Outsider"),
     setCheckIn: setCheckIn(outsider, guest!.registrationId, meetingId, true),
     findForCheckIn: findForCheckIn(outsider, guest!.code),
+    // Staff only. Hosts are outsiders here too, or they could approve themselves.
+    hostsToReview: hostsToReview(outsider),
+    reviewHost: reviewHost(owner, orgId, "approved", ""),
+    setEventHidden: setEventHidden(owner, id, false),
   } satisfies Record<string, Effect.Effect<unknown, unknown, SqlClient>>;
   for (const [name, operation] of Object.entries<Effect.Effect<unknown, unknown, SqlClient>>(
     operations,

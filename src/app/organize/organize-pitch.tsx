@@ -10,7 +10,7 @@ const WHAT_YOU_GET = [
   {
     term: "Post the dates",
     detail:
-      "One date, a weekly series, or a course where one RSVP covers every date. Save it as a draft and publish when you are ready.",
+      "One date, a weekly series, or a course where one RSVP covers every date. Save it as a draft until you are ready.",
   },
   {
     term: "Cap the spots",
@@ -63,7 +63,8 @@ export function OrganizePitch({ signedIn }: { signedIn: boolean }) {
         ))}
       </dl>
       <p className="mt-6 text-sm text-muted-foreground">
-        Events here must be free to attend. There is no way to charge, and we take no payments.
+        Santa&rsquo;s Knights checks every new host before their first event goes public. Events
+        here must be free to attend. There is no way to charge, and we take no payments.
       </p>
     </>
   );

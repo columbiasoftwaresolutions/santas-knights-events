@@ -8,6 +8,10 @@ export const STATUS_LABEL: Record<EventStatus, string> = {
   cancelled: "Cancelled",
 };
 
+// Published, but staff have not approved the host yet, so nobody else can see it.
+export const inReview = (event: { status: EventStatus; approved: boolean }) =>
+  event.status === "published" && !event.approved;
+
 // "Monday, June 1, 2026". Courses can run into the next year, so the year is shown.
 export const longDate = (day: string) => `${longDay(day)}, ${day.slice(0, 4)}`;
 

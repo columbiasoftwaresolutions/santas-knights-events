@@ -5,21 +5,23 @@ import { PersonName, type Meeting, type RosterEntry } from "@/lib/events/schema"
 
 import type { Account } from "../auth";
 import { Closed, Forbidden, Invalid, NotFound } from "./errors";
-import { decode, id, managedEventLock, meetings, offeringLocks } from "./queries";
+import { decode, id, managedEventLock, meetings, offeringLocks, takenDown } from "./queries";
 
 const entryFields = (sql: SqlClient) => sql`
   r.id as "registrationId", r.ticket_code as code, r.attendee_name as name,
   r.contact_email as email, r.status, r.account_id is null as "walkIn"
 `;
 
+// Staff taking an event or its host offline also closes the list of who signed up.
 export const roster = Effect.fn("roster")(function* (actor: Account, meetingId: string) {
   const sql = yield* SqlClient;
   yield* id(meetingId);
   const [meeting] = yield* sql<{ offering_id: string; member: boolean }>`
-    select m.offering_id, exists (
+    select m.offering_id, not ${takenDown(sql)} and exists (
       select 1 from app.organization_members member where member.org_id = e.org_id and member.user_id = ${actor.id}
     ) as member
     from app.meetings m join app.offerings o on o.id = m.offering_id join app.events e on e.id = o.event_id
+    join app.organizations org on org.id = e.org_id
     where m.id = ${meetingId}
   `;
   if (!meeting) return yield* new NotFound();
@@ -122,7 +124,7 @@ export const findForCheckIn = Effect.fn("findForCheckIn")(function* (actor: Acco
     title: string;
     offeringId: string;
   }>`
-    select member.user_id is not null as member, case when r.status <> 'cancelled' then (
+    select member.user_id is not null and not ${takenDown(sql)} as member, case when r.status <> 'cancelled' then (
         select row_to_json(entry) from (
           select ${entryFields(sql)}, exists (
             select 1 from app.check_ins c join app.meetings m on m.id = c.meeting_id
@@ -132,7 +134,7 @@ export const findForCheckIn = Effect.fn("findForCheckIn")(function* (actor: Acco
       ) end as entry,
       ${meetings(sql)} as meetings, e.title, o.id as "offeringId"
     from app.registrations r join app.offerings o on o.id = r.offering_id
-    join app.events e on e.id = o.event_id
+    join app.events e on e.id = o.event_id join app.organizations org on org.id = e.org_id
     left join app.organization_members member on member.org_id = e.org_id and member.user_id = ${actor.id}
     where r.ticket_code = ${code}
   `;

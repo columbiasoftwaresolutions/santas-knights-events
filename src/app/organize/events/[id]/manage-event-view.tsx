@@ -10,7 +10,13 @@ import {
 } from "@/app/organize/actions";
 import { ActionForm } from "@/components/organize/action-form";
 import { DateFields, DateListFields } from "@/components/organize/date-fields";
-import { longDate, STATUS_LABEL, STATUS_VARIANT, timeRange } from "@/components/organize/format";
+import {
+  inReview,
+  longDate,
+  STATUS_LABEL,
+  STATUS_VARIANT,
+  timeRange,
+} from "@/components/organize/format";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -49,7 +55,7 @@ function DateRow({ event, date }: { event: EventPage; date: Meeting }) {
             {note && <span className="text-muted-foreground"> · {note}</span>}
           </span>
         </p>
-        {!date.cancelled && (
+        {!date.cancelled && event.approved && !event.hidden && (
           <Link
             href={doorPath(event, date)}
             className={buttonVariants({ variant: "outline", size: "lg" })}
@@ -142,7 +148,8 @@ export function ManageEventView({
 }) {
   const dates = event.offerings.flatMap((offering) => offering.meetings);
   const place = [event.venue, event.address, event.city, event.borough].filter(Boolean).join(", ");
-  const next = event.status === "published" ? currentOrNextMeeting(dates) : undefined;
+  const live = event.status === "published" && event.approved && !event.hidden;
+  const next = live ? currentOrNextMeeting(dates) : undefined;
 
   return (
     <>
@@ -151,14 +158,28 @@ export function ManageEventView({
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="type-title">{event.title}</h1>
-        <Badge variant={STATUS_VARIANT[event.status]}>{STATUS_LABEL[event.status]}</Badge>
+        {inReview(event) ? (
+          <Badge>In review</Badge>
+        ) : (
+          <Badge variant={STATUS_VARIANT[event.status]}>{STATUS_LABEL[event.status]}</Badge>
+        )}
       </div>
       <p className="mt-3 text-muted-foreground">
         {event.activity} · {SIGN_UP[event.booking]}
       </p>
       <p className="text-muted-foreground">{place}</p>
       {event.hidden && (
-        <p className="mt-3 font-semibold">The site has hidden this event from visitors.</p>
+        <p className="mt-3 max-w-prose font-semibold">
+          Santa&rsquo;s Knights has taken this event offline. Sign-ups are closed and tickets show
+          as cancelled. Email contact@santasknights.org to talk about it.
+        </p>
+      )}
+      {!event.hidden && !event.approved && event.status !== "cancelled" && (
+        <p className="mt-3 max-w-prose font-semibold">
+          {event.status === "draft"
+            ? "Santa’s Knights checks every new host before their first event goes public. Send this one when it is ready."
+            : "Santa’s Knights is checking your details. This event goes public as soon as you are approved, and you can keep editing it."}
+        </p>
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -168,7 +189,10 @@ export function ManageEventView({
           </Link>
         )}
         {event.status === "draft" && (
-          <ActionForm action={publishAction.bind(null, id)} submit="Publish" />
+          <ActionForm
+            action={publishAction.bind(null, id)}
+            submit={event.approved ? "Publish" : "Send for review"}
+          />
         )}
         {event.status !== "cancelled" && (
           <Link
@@ -178,7 +202,7 @@ export function ManageEventView({
             Edit details
           </Link>
         )}
-        {event.status !== "draft" && (
+        {event.status !== "draft" && event.approved && !event.hidden && (
           <Link href={`/e/${event.slug}`} className="inline-block py-2 link">
             Public page
           </Link>
