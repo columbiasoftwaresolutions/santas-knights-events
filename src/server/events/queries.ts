@@ -22,6 +22,7 @@ type EventLock = {
   timezone: string;
   booking: Booking;
   member: boolean;
+  hidden: boolean;
 };
 
 export const eventLocks = Effect.fn("eventLocks")(function* (
@@ -31,11 +32,11 @@ export const eventLocks = Effect.fn("eventLocks")(function* (
 ) {
   const sql = yield* SqlClient;
   return yield* sql<EventLock>`
-    select e.id, e.status, e.timezone, e.booking, exists (
+    select e.id, e.status, e.timezone, e.booking, ${takenDown(sql)} as hidden, exists (
       select 1 from app.organization_members m where m.org_id = e.org_id and m.user_id = ${actor.id}
     ) as member
-    from app.events e where ${where}
-    order by e.id ${exclusive ? sql`for update` : sql`for share`}
+    from app.events e join app.organizations org on org.id = e.org_id where ${where}
+    order by e.id ${exclusive ? sql`for update of e` : sql`for share of e`}
   `;
 });
 
@@ -62,14 +63,9 @@ export const takenDown = (sql: SqlClient) => sql`
   (e.hidden_at is not null or org.hidden_at is not null)
 `;
 
-// The public sees an event only once staff have approved its host.
-export const publicHost = (sql: SqlClient) => sql`
-  (org.approved_at is not null and not ${takenDown(sql)})
-`;
-
 // Each offering has its own deadline. A course shares one offering across its dates.
 export const signupOpen = (sql: SqlClient) => sql`
-  (e.status = 'published' and ${publicHost(sql)}
+  (e.status = 'published' and not ${takenDown(sql)}
     and coalesce(first_live.starts_at > statement_timestamp(), false))
 `;
 
@@ -159,7 +155,7 @@ export const eventPage = Effect.fn("eventPage")(function* (where: Fragment) {
     select e.id, e.slug, e.title, e.description, e.activity, e.booking,
       e.venue, e.address, e.city, e.borough, e.latitude, e.longitude, e.timezone,
       e.ages, e.what_to_bring as "whatToBring", e.status,
-      ${takenDown(sql)} as hidden, org.approved_at is not null as approved,
+      ${takenDown(sql)} as hidden,
       org.name as organizer, org.id as "organizationId",
       coalesce((
         select json_agg(json_build_object('id', o.id, 'capacity', o.capacity,
@@ -184,8 +180,7 @@ export const tickets = Effect.fn("tickets")(function* (where: Fragment) {
       ) end as "waitlistPosition",
       json_build_object('slug', e.slug, 'title', e.title, 'venue', e.venue, 'address', e.address,
         'organizer', org.name, 'timezone', e.timezone,
-        -- Nobody should travel to a class staff have taken offline.
-        'status', case when ${takenDown(sql)} then 'cancelled' else e.status end) as event,
+        'status', e.status, 'hidden', ${takenDown(sql)}) as event,
       ${meetings(sql)} as meetings,
       (r.status <> 'cancelled' and coalesce(first_live.starts_at > statement_timestamp(), false)) as "canCancel"
     from app.registrations r join app.offerings o on o.id = r.offering_id

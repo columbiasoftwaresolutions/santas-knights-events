@@ -40,7 +40,8 @@ function weeksOf(key: string): (string | null)[][] {
 export function registeredCalendar(tickets: ReadonlyArray<Ticket>, today: string): CalendarMonth[] {
   const entries: Record<string, CalendarEntry[]> = {};
   for (const ticket of tickets) {
-    if (ticket.status === "cancelled" || ticket.event.status === "cancelled") continue;
+    if (ticket.event.hidden || ticket.status === "cancelled" || ticket.event.status === "cancelled")
+      continue;
     for (const meeting of ticket.meetings) {
       if (meeting.cancelled) continue;
       const waitlisted = ticket.status === "waitlisted";

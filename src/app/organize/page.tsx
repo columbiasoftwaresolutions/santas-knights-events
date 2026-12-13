@@ -33,7 +33,7 @@ async function MyEvents() {
     <>
       {staff && (
         <Link href="/staff" className="-mt-2 mb-3 inline-block py-2 text-sm link">
-          Review hosts
+          Moderation
         </Link>
       )}
       <MyEventsView events={events} />

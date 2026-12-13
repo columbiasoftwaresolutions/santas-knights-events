@@ -11,14 +11,12 @@ import type { ReviewedHost } from "@/lib/events/schema";
 import { reviewHostAction, setEventHiddenAction } from "./actions";
 
 const STATE = {
-  waiting: { title: "Waiting for approval", empty: "No one is waiting." },
-  approved: { title: "Approved", empty: "No approved hosts yet." },
+  active: { title: "Active hosts", empty: "No active hosts yet." },
   suspended: { title: "Suspended", empty: null },
 } as const;
 
 function HostEvent({ host, event }: { host: ReviewedHost; event: ReviewedHost["events"][number] }) {
-  const waiting = host.state === "waiting" && event.status === "published";
-  const listed = host.state === "approved" && event.status === "published" && !event.hidden;
+  const listed = host.state === "active" && event.status === "published" && !event.hidden;
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -32,7 +30,7 @@ function HostEvent({ host, event }: { host: ReviewedHost; event: ReviewedHost["e
           )}
         </h4>
         <Badge variant={event.hidden ? "destructive" : "default"}>
-          {event.hidden ? "Hidden" : waiting ? "Ready to review" : STATUS_LABEL[event.status]}
+          {event.hidden ? "Hidden" : STATUS_LABEL[event.status]}
         </Badge>
       </div>
       <p className="mt-1 text-sm wrap-anywhere">
@@ -45,7 +43,7 @@ function HostEvent({ host, event }: { host: ReviewedHost; event: ReviewedHost["e
           {event.description}
         </p>
       )}
-      {host.state === "approved" && event.status === "published" && (
+      {host.state === "active" && event.status === "published" && (
         <div className="mt-3">
           <ActionForm
             action={setEventHiddenAction.bind(null, event.id, !event.hidden)}
@@ -54,7 +52,7 @@ function HostEvent({ host, event }: { host: ReviewedHost; event: ReviewedHost["e
             confirm={
               event.hidden
                 ? undefined
-                : `Hide ${event.title}? Sign-ups stop and tickets show as cancelled until you show it again.`
+                : `Hide ${event.title}? Sign-ups stop and tickets go on hold until you show it again.`
             }
             variant="outline"
             size="lg"
@@ -92,36 +90,33 @@ function Host({ host }: { host: ReviewedHost }) {
       )}
 
       <div className="mt-4 flex flex-col gap-4">
-        {host.state !== "approved" && (
+        {host.state === "suspended" && (
           <ActionForm
-            action={reviewHostAction.bind(null, host.id, "approved")}
-            submit={host.state === "waiting" ? "Approve host" : "Lift suspension"}
-            label={`${host.state === "waiting" ? "Approve" : "Lift suspension of"} ${host.name}`}
+            action={reviewHostAction.bind(null, host.id, "reinstated")}
+            submit="Lift suspension"
+            label={`Lift suspension of ${host.name}`}
           />
         )}
         {host.state !== "suspended" && (
           <details>
             <summary className="disclosure py-2 text-sm text-destructive">
-              {host.state === "waiting" ? "Decline" : "Suspend"}
+              Suspend
               <span className="sr-only"> {host.name}</span>
             </summary>
             <div className="mt-3">
               <ActionForm
                 action={reviewHostAction.bind(null, host.id, "suspended")}
-                submit={host.state === "waiting" ? "Decline host" : "Suspend host"}
+                submit="Suspend host"
                 variant="destructive"
               >
                 <Field>
                   <Label htmlFor={`note-${host.id}`}>Reason (only staff see this)</Label>
                   <Input id={`note-${host.id}`} name="note" required maxLength={500} />
                 </Field>
-                {host.state === "approved" && (
-                  <p className="max-w-prose text-sm">
-                    Every event of this host goes offline, tickets show as cancelled, and the host
-                    can no longer open the sign-up lists. Nobody is emailed, so contact families
-                    yourself.
-                  </p>
-                )}
+                <p className="max-w-prose text-sm">
+                  All of this host’s events go offline. Tickets go on hold and the host loses access
+                  to sign-up lists. Contact families directly. No email is sent.
+                </p>
               </ActionForm>
             </div>
           </details>
@@ -139,12 +134,12 @@ export function HostsView({ hosts }: { hosts: ReviewedHost[] }) {
       <Link href="/organize" className="-my-2 inline-block py-2 text-sm link">
         Events you organize
       </Link>
-      <h1 className="mt-3 type-title">Review hosts</h1>
+      <h1 className="mt-3 type-title">Moderation</h1>
       <p className="mt-4 type-prose">
-        A new host&rsquo;s events stay private until you approve the host. Talk to them first: an
-        email address here has not been checked, so it may not belong to the person using it.
+        Hosts can publish right away. Check contact details before relying on them. Email addresses
+        here are unverified.
       </p>
-      {(["waiting", "approved", "suspended"] as const).map((state) => {
+      {(["active", "suspended"] as const).map((state) => {
         const group = byState.get(state) ?? [];
         const { title, empty } = STATE[state];
         if (group.length === 0 && !empty) return null;

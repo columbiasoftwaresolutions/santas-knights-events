@@ -15,7 +15,7 @@ function settle(result: ActionResult<unknown>): FormState {
 
 export async function reviewHostAction(
   orgId: string,
-  decision: "approved" | "suspended",
+  decision: "reinstated" | "suspended",
   _: FormState,
   form: FormData,
 ): Promise<FormState> {

@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql/SqlClient";
 
 import type { EventCardData } from "@/lib/events/schema";
 
-import { counts, eventPage, firstLiveDate, meetingFields, publicHost, signupOpen } from "./queries";
+import { counts, eventPage, firstLiveDate, meetingFields, signupOpen, takenDown } from "./queries";
 
 export const upcoming = Effect.fn("upcoming")(function* () {
   const sql = yield* SqlClient;
@@ -15,7 +15,7 @@ export const upcoming = Effect.fn("upcoming")(function* () {
     join app.events e on e.id = o.event_id join app.organizations org on org.id = e.org_id
     ${firstLiveDate(sql)} ${counts(sql)}
     cross join lateral (select (statement_timestamp() at time zone 'America/New_York')::date as today) local
-    where e.status = 'published' and ${publicHost(sql)} and m.cancelled_at is null
+    where e.status = 'published' and not ${takenDown(sql)} and m.cancelled_at is null
       and m.starts_at >= local.today::timestamp at time zone 'America/New_York'
       and m.starts_at < (local.today + 7)::timestamp at time zone 'America/New_York'
     order by m.starts_at, m.id
@@ -26,6 +26,6 @@ export const upcoming = Effect.fn("upcoming")(function* () {
 export const eventBySlug = Effect.fn("eventBySlug")(function* (slug: string) {
   const sql = yield* SqlClient;
   return yield* eventPage(sql`
-    e.slug = ${slug} and e.status in ('published', 'cancelled') and ${publicHost(sql)}
+    e.slug = ${slug} and e.status in ('published', 'cancelled') and not ${takenDown(sql)}
   `);
 });

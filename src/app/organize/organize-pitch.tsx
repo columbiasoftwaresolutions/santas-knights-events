@@ -63,8 +63,7 @@ export function OrganizePitch({ signedIn }: { signedIn: boolean }) {
         ))}
       </dl>
       <p className="mt-6 text-sm text-muted-foreground">
-        Santa&rsquo;s Knights checks every new host before their first event goes public. Events
-        here must be free to attend. There is no way to charge, and we take no payments.
+        Your event goes live as soon as you publish it. All events must be free to attend.
       </p>
     </>
   );

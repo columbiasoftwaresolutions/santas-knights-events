@@ -47,7 +47,8 @@ const doorMeeting = Effect.fn("doorMeeting")(function* (actor: Account, meetingI
   const [meeting] = yield* sql<{ offering_id: string; cancelled: boolean }>`
     select offering_id, cancelled_at is not null as cancelled from app.meetings where id = ${meetingId}
   `;
-  if (event.status !== "published" || meeting!.cancelled) return yield* new Closed();
+  if (event.hidden || event.status !== "published" || meeting!.cancelled)
+    return yield* new Closed();
   yield* offeringLocks(sql`o.id = ${meeting!.offering_id}`);
   return meeting!.offering_id;
 });

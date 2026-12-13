@@ -17,7 +17,7 @@ To undo a release, run `pnpm vercel rollback`. Leave the migration in place.
 
 ## Add a staff member
 
-Staff approve hosts at `/staff`. They need an account first. Check with the person that the account
+Staff moderate events and hosts at `/staff`. They need an account first. Check with the person that the account
 is theirs, because emails are not verified, then run this once in the Supabase SQL editor:
 
 ```sql

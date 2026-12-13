@@ -10,13 +10,7 @@ import {
 } from "@/app/organize/actions";
 import { ActionForm } from "@/components/organize/action-form";
 import { DateFields, DateListFields } from "@/components/organize/date-fields";
-import {
-  inReview,
-  longDate,
-  STATUS_LABEL,
-  STATUS_VARIANT,
-  timeRange,
-} from "@/components/organize/format";
+import { longDate, STATUS_LABEL, STATUS_VARIANT, timeRange } from "@/components/organize/format";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -55,7 +49,7 @@ function DateRow({ event, date }: { event: EventPage; date: Meeting }) {
             {note && <span className="text-muted-foreground"> · {note}</span>}
           </span>
         </p>
-        {!date.cancelled && event.approved && !event.hidden && (
+        {!date.cancelled && event.status === "published" && !event.hidden && (
           <Link
             href={doorPath(event, date)}
             className={buttonVariants({ variant: "outline", size: "lg" })}
@@ -148,7 +142,7 @@ export function ManageEventView({
 }) {
   const dates = event.offerings.flatMap((offering) => offering.meetings);
   const place = [event.venue, event.address, event.city, event.borough].filter(Boolean).join(", ");
-  const live = event.status === "published" && event.approved && !event.hidden;
+  const live = event.status === "published" && !event.hidden;
   const next = live ? currentOrNextMeeting(dates) : undefined;
 
   return (
@@ -158,9 +152,8 @@ export function ManageEventView({
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="type-title">{event.title}</h1>
-        {inReview(event) ? (
-          <Badge>In review</Badge>
-        ) : (
+        {event.hidden && <Badge variant="destructive">Offline</Badge>}
+        {(!event.hidden || event.status !== "published") && (
           <Badge variant={STATUS_VARIANT[event.status]}>{STATUS_LABEL[event.status]}</Badge>
         )}
       </div>
@@ -170,29 +163,18 @@ export function ManageEventView({
       <p className="text-muted-foreground">{place}</p>
       {event.hidden && (
         <p className="mt-3 max-w-prose font-semibold">
-          Santa&rsquo;s Knights has taken this event offline. Sign-ups are closed and tickets show
-          as cancelled. Email contact@santasknights.org to talk about it.
+          Santa&rsquo;s Knights has taken this event offline. Sign-ups and check-in are closed.
+          Email contact@santasknights.org to talk about it.
         </p>
       )}
-      {!event.hidden && !event.approved && event.status !== "cancelled" && (
-        <p className="mt-3 max-w-prose font-semibold">
-          {event.status === "draft"
-            ? "Santa’s Knights checks every new host before their first event goes public. Send this one when it is ready."
-            : "Santa’s Knights is checking your details. This event goes public as soon as you are approved, and you can keep editing it."}
-        </p>
-      )}
-
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
         {next && (
           <Link href={doorPath(event, next)} className={buttonVariants()}>
             Door · {shortDate(next.day)}, {startLabel(next.startTime, null)}
           </Link>
         )}
-        {event.status === "draft" && (
-          <ActionForm
-            action={publishAction.bind(null, id)}
-            submit={event.approved ? "Publish" : "Send for review"}
-          />
+        {event.status === "draft" && !event.hidden && (
+          <ActionForm action={publishAction.bind(null, id)} submit="Publish" />
         )}
         {event.status !== "cancelled" && (
           <Link
@@ -202,7 +184,7 @@ export function ManageEventView({
             Edit details
           </Link>
         )}
-        {event.status !== "draft" && event.approved && !event.hidden && (
+        {event.status !== "draft" && !event.hidden && (
           <Link href={`/e/${event.slug}`} className="inline-block py-2 link">
             Public page
           </Link>

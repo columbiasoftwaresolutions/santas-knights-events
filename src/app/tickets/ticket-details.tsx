@@ -7,6 +7,7 @@ const cancelled = (ticket: Ticket) =>
 
 export function TicketStatus({ ticket }: { ticket: Ticket }) {
   if (cancelled(ticket)) return "Cancelled";
+  if (ticket.event.hidden) return "On hold";
   if (ticket.status === "confirmed") return "Confirmed";
   return `Waitlisted · Position ${ticket.waitlistPosition}`;
 }
@@ -14,13 +15,14 @@ export function TicketStatus({ ticket }: { ticket: Ticket }) {
 // The status as a caption someone can pick out of a list: green when confirmed, the cancel colour
 // when cancelled, ink when waitlisted. `quiet` is for a date that has passed.
 export function StatusLabel({ ticket, quiet = false }: { ticket: Ticket; quiet?: boolean }) {
-  const tone = cancelled(ticket)
-    ? "text-destructive"
-    : quiet
-      ? "text-muted-foreground"
-      : ticket.status === "confirmed"
-        ? "text-green"
-        : "text-foreground";
+  const tone =
+    cancelled(ticket) || ticket.event.hidden
+      ? "text-destructive"
+      : quiet
+        ? "text-muted-foreground"
+        : ticket.status === "confirmed"
+          ? "text-green"
+          : "text-foreground";
   return (
     <span className={`type-label ${tone}`}>
       <TicketStatus ticket={ticket} />
@@ -57,10 +59,12 @@ export function TicketDetails({ ticket, zone = true }: { ticket: Ticket; zone?: 
   return (
     <div className="space-y-1 text-sm sm:text-base">
       <TicketDates ticket={ticket} />
-      <p>
-        {ticket.event.venue}
-        {ticket.event.address && `, ${ticket.event.address}`}
-      </p>
+      {!ticket.event.hidden && (
+        <p>
+          {ticket.event.venue}
+          {ticket.event.address && `, ${ticket.event.address}`}
+        </p>
+      )}
       {zone && <p className="text-sm text-muted-foreground">{timesAre(ticket.event.timezone)}</p>}
     </div>
   );

@@ -18,14 +18,12 @@ const requireStaff = Effect.fn("requireStaff")(function* (actor: Account) {
   return undefined;
 });
 
-// Every host with its people and events. Hosts waiting for a decision come first, oldest first.
 export const hostsToReview = Effect.fn("hostsToReview")(function* (actor: Account) {
   const sql = yield* SqlClient;
   yield* requireStaff(actor);
   const hosts = yield* sql<ReviewedHost>`
     select org.id, org.name,
-      case when org.hidden_at is not null then 'suspended'
-        when org.approved_at is null then 'waiting' else 'approved' end as state,
+      case when org.hidden_at is not null then 'suspended' else 'active' end as state,
       to_char(org.created_at at time zone 'America/New_York', 'YYYY-MM-DD') as since,
       (select d.note from app.staff_decisions d
         where d.org_id = org.id and d.event_id is null order by d.id desc limit 1) as note,
@@ -48,35 +46,31 @@ export const hostsToReview = Effect.fn("hostsToReview")(function* (actor: Accoun
         where e.org_id = org.id
       ), '[]'::json) as events
     from app.organizations org
-    order by (org.approved_at is null and org.hidden_at is null) desc,
-      (org.hidden_at is not null), org.created_at, org.id
+    order by (org.hidden_at is not null), org.created_at, org.id
   `;
   return [...hosts];
 });
 
-// Approving also lifts a suspension. Suspending takes every event of the host offline.
 export const reviewHost = Effect.fn("reviewHost")(function* (
   actor: Account,
   orgId: string,
-  decision: "approved" | "suspended",
+  decision: "reinstated" | "suspended",
   note: string,
 ) {
   const sql = yield* SqlClient;
   yield* id(orgId);
   yield* requireStaff(actor);
-  const reason = yield* decode(StaffNote, note);
+  const reason = decision === "suspended" ? yield* decode(StaffNote, note) : null;
   yield* sql.withTransaction(
     Effect.gen(function* () {
-      const changed = yield* decision === "approved"
-        ? sql`
-      update app.organizations set hidden_at = null, approved_at = coalesce(approved_at, statement_timestamp())
-      where id = ${orgId} returning id
-    `
-        : sql`update app.organizations set hidden_at = statement_timestamp() where id = ${orgId} returning id`;
+      const changed = yield* sql`
+        update app.organizations set hidden_at = case when ${decision === "suspended"} then statement_timestamp() end
+        where id = ${orgId} returning id
+      `;
       if (changed.length === 0) return yield* new NotFound();
       yield* sql`
       insert into app.staff_decisions (org_id, staff_id, decision, note)
-      values (${orgId}, ${actor.id}, ${decision}, ${reason || null})
+      values (${orgId}, ${actor.id}, ${decision}, ${reason})
     `;
       return undefined;
     }),

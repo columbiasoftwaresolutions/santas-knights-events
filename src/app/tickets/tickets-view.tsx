@@ -21,11 +21,12 @@ export function TicketsFrame({ children }: { children: ReactNode }) {
   );
 }
 
-type Group = "Upcoming" | "Waitlisted" | "Past" | "Cancelled";
+type Group = "On hold" | "Upcoming" | "Waitlisted" | "Past" | "Cancelled";
 
 function group(ticket: Ticket): Group {
   if (ticket.status === "cancelled" || ticket.event.status === "cancelled") return "Cancelled";
   if (!ticket.meetings.some((meeting) => !meeting.cancelled && !meeting.ended)) return "Past";
+  if (ticket.event.hidden) return "On hold";
   return ticket.status === "waitlisted" ? "Waitlisted" : "Upcoming";
 }
 
@@ -35,12 +36,16 @@ function TicketRow({ ticket, live, zone }: { ticket: Ticket; live: boolean; zone
   return (
     <li className="py-4 sm:py-5">
       <h3 className="type-subhead">
-        <Link
-          href={`/e/${ticket.event.slug}`}
-          className="-my-2 inline-block py-2 decoration-2 underline-offset-4 hover:underline active:underline"
-        >
-          {ticket.event.title}
-        </Link>
+        {ticket.event.hidden ? (
+          ticket.event.title
+        ) : (
+          <Link
+            href={`/e/${ticket.event.slug}`}
+            className="-my-2 inline-block py-2 decoration-2 underline-offset-4 hover:underline active:underline"
+          >
+            {ticket.event.title}
+          </Link>
+        )}
       </h3>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
         <span className="font-semibold">{ticket.attendeeName}</span>
@@ -107,7 +112,9 @@ export function TicketsView({
         <TicketRow key={ticket.registrationId} ticket={ticket} live={live} zone={!sharedZone} />
       ));
 
-  const live = (["Upcoming", "Waitlisted"] as const).filter((title) => byGroup.has(title));
+  const live = (["Upcoming", "Waitlisted", "On hold"] as const).filter((title) =>
+    byGroup.has(title),
+  );
   const over = (["Past", "Cancelled"] as const).filter((title) => byGroup.has(title));
 
   return (
@@ -118,10 +125,10 @@ export function TicketsView({
           {live.map((title) => (
             <section
               key={title}
-              aria-labelledby={`tickets-${title}`}
+              aria-labelledby={`tickets-${title.replace(" ", "-")}`}
               className="border-t-2 border-ink pt-4"
             >
-              <h2 id={`tickets-${title}`} className="type-heading">
+              <h2 id={`tickets-${title.replace(" ", "-")}`} className="type-heading">
                 {title}
               </h2>
               <ul className="divide-y divide-rule">{rows(title, true)}</ul>

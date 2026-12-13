@@ -12,7 +12,7 @@ Organizers: your events `/organize`, new event `/organize/new`, manage event
 `/organize/events/[id]`, edit details `/organize/events/[id]/edit`, door
 `/organize/door/[meetingId]`, scanned ticket `/check-in/[code]`.
 
-Staff: review hosts `/staff`.
+Staff: moderate events and hosts `/staff`.
 
 ## Accounts
 
@@ -38,11 +38,9 @@ Staff: review hosts `/staff`.
 
 ## Trust and safety
 
-Anyone can draft an event, but a new host's events stay private until staff approve the host.
+Drafts are private. Every host can publish immediately.
 
-- [x] Approve a new host before their first event shows publicly
-- [x] Suspend a host or hide one event. Tickets then show as cancelled and the sign-up list closes
-- [ ] Tell staff when a host is waiting. Needs: email sending
+- [x] Suspend a host or hide one event. Tickets go on hold and the sign-up list closes
 - [ ] Waiver and emergency contact at sign-up, with parent or guardian consent for minors
 - [ ] Enforce an age range when an event sets one
 - [x] "Report this event" on organizer events (opens an email to Santa's Knights)
@@ -132,6 +130,6 @@ Common on Luma, Partiful and ClassPass, but not a fit here.
 - Ratings and reviews: hard to moderate, and they would mostly rate volunteers.
 - Public guest lists, comments, photos and polls: attendees include minors.
 - "Maybe" and "can't go" replies: a spot is either held or free.
-- Approving each sign-up: classes are open to anyone; hosts are vetted instead.
+- Approving each sign-up: classes are open to anyone.
 - Phone sign-in and Wallet passes: paid per message or per certificate, for little gain over email
   and the ticket page.

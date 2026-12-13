@@ -28,6 +28,7 @@ const ticket = (meetings: Meeting[], over: Partial<Ticket> = {}): Ticket => ({
     organizer: "Club",
     timezone: "America/New_York",
     status: "published",
+    hidden: false,
   },
   meetings,
   canCancel: true,
@@ -45,7 +46,7 @@ describe("calendar of registered events", () => {
     expect(daysOn(months).toSorted()).toEqual(["2026-12-10", "2026-12-17"]);
   });
 
-  it("leaves off cancelled sign-ups, cancelled events and cancelled dates", () => {
+  it("leaves off cancelled sign-ups, cancelled events and dates that are cancelled or on hold", () => {
     const months = registeredCalendar(
       [
         ticket([meeting("2026-12-10")], { status: "cancelled" }),
@@ -53,6 +54,7 @@ describe("calendar of registered events", () => {
           event: { ...ticket([]).event, status: "cancelled" },
         }),
         ticket([meeting("2026-12-12", { cancelled: true })]),
+        ticket([meeting("2026-12-13")], { event: { ...ticket([]).event, hidden: true } }),
       ],
       "2026-12-09",
     );

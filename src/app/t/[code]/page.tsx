@@ -34,7 +34,10 @@ async function TicketPage({ params }: { params: PageProps<"/t/[code]">["params"]
   const proto =
     request.get("x-forwarded-proto")?.split(",")[0]?.trim() === "http" ? "http" : "https";
   const qr =
-    ticket.status === "confirmed" && ticket.event.status !== "cancelled" && host
+    ticket.status === "confirmed" &&
+    !ticket.event.hidden &&
+    ticket.event.status !== "cancelled" &&
+    host
       ? encode(new URL(`/check-in/${ticket.code}`, `${proto}://${host}`).href, { border: 4 })
       : null;
 

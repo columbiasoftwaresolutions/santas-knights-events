@@ -28,7 +28,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 // to check in to; then there is no code.
 export function TicketView({ ticket, qr }: { ticket: Ticket; qr: QrCodeGenerateResult | null }) {
   const { event } = ticket;
-  const waiting = ticket.status === "waitlisted" && event.status !== "cancelled";
+  const waiting = ticket.status === "waitlisted" && !event.hidden && event.status !== "cancelled";
 
   return (
     <article className="max-w-md border-2 border-ink bg-card">
@@ -40,6 +40,11 @@ export function TicketView({ ticket, qr }: { ticket: Ticket; qr: QrCodeGenerateR
         <p className="mt-5 type-label text-muted-foreground">Name</p>
         <p className="mt-1 type-subhead">{ticket.attendeeName}</p>
       </div>
+      {event.hidden && ticket.status !== "cancelled" && (
+        <p className="border-t-2 border-dashed border-ink p-5 sm:px-8">
+          This event is on hold. Please wait for it to reopen before you travel.
+        </p>
+      )}
       {qr && (
         <figure className="border-t-2 border-dashed border-ink p-5 sm:p-8">
           <svg
@@ -73,29 +78,33 @@ export function TicketView({ ticket, qr }: { ticket: Ticket; qr: QrCodeGenerateR
             <TicketDates ticket={ticket} />
             <p className="mt-1 text-sm text-muted-foreground">{timesAre(event.timezone)}</p>
           </Row>
-          <Row label="Where">
-            <p className="font-semibold">{event.venue}</p>
-            {event.address && <p>{event.address}</p>}
-            <p className="mt-1 text-sm">
-              <OutboundLink
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                  [event.venue, event.address, "NY"].filter(Boolean).join(", "),
-                )}`}
-                className="-my-2 inline-block py-2 link"
-              >
-                Directions
-              </OutboundLink>
-            </p>
-          </Row>
+          {!event.hidden && (
+            <Row label="Where">
+              <p className="font-semibold">{event.venue}</p>
+              {event.address && <p>{event.address}</p>}
+              <p className="mt-1 text-sm">
+                <OutboundLink
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    [event.venue, event.address, "NY"].filter(Boolean).join(", "),
+                  )}`}
+                  className="-my-2 inline-block py-2 link"
+                >
+                  Directions
+                </OutboundLink>
+              </p>
+            </Row>
+          )}
           <Row label="Host">
             <p>{event.organizer}</p>
           </Row>
         </dl>
-        <p className="mt-4 text-sm">
-          <Link href={`/e/${event.slug}`} className="-my-2 inline-block py-2 link">
-            View event
-          </Link>
-        </p>
+        {!event.hidden && (
+          <p className="mt-4 text-sm">
+            <Link href={`/e/${event.slug}`} className="-my-2 inline-block py-2 link">
+              View event
+            </Link>
+          </p>
+        )}
       </div>
     </article>
   );

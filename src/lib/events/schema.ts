@@ -42,10 +42,7 @@ const optionalText = (max: number) =>
 
 export const PersonName = trimmed(80);
 export const OrganizationName = trimmed(80);
-// Why staff decided something. Only staff see it.
-export const StaffNote = Schema.Trim.check(
-  Schema.makeFilter((s: string) => s.length <= 500 || "Use at most 500 characters"),
-);
+export const StaffNote = trimmed(500);
 // null means unlimited.
 export const Capacity = Schema.NullOr(
   Schema.Int.check(Schema.makeFilter((n: number) => (n >= 1 && n <= 10_000) || "Use 1 to 10,000")),
@@ -136,8 +133,6 @@ export interface EventPage {
   status: EventStatus;
   // Staff took the event or its host offline.
   hidden: boolean;
-  // Staff have approved the host. Nothing is public before that.
-  approved: boolean;
   organizer: string;
   organizationId: string;
   offerings: Offering[];
@@ -175,7 +170,7 @@ export interface Ticket {
   waitlistPosition: number | null;
   event: Pick<
     EventPage,
-    "slug" | "title" | "venue" | "address" | "organizer" | "timezone" | "status"
+    "slug" | "title" | "venue" | "address" | "organizer" | "timezone" | "status" | "hidden"
   >;
   meetings: Meeting[];
   // Cancelling is allowed until the first date begins.
@@ -197,7 +192,7 @@ export interface OrganizerEvent {
   slug: string;
   title: string;
   status: EventStatus;
-  approved: boolean;
+  hidden: boolean;
   organizer: string;
   nextDay: string | null;
   confirmed: number;
@@ -208,7 +203,7 @@ export interface OrganizerEvent {
 export interface ReviewedHost {
   id: string;
   name: string;
-  state: "waiting" | "approved" | "suspended";
+  state: "active" | "suspended";
   since: string;
   // The reason given with the latest decision.
   note: string | null;

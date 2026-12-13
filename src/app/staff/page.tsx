@@ -7,7 +7,7 @@ import { hostsToReview } from "@/server/events/staff";
 
 import { HostsView } from "./hosts-view";
 
-export const metadata: Metadata = { title: "Review hosts", robots: { index: false } };
+export const metadata: Metadata = { title: "Moderation", robots: { index: false } };
 
 export default function StaffPage() {
   return (

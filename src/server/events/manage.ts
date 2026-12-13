@@ -25,6 +25,7 @@ import {
   offeringLocks,
   offeringState,
   promote,
+  takenDown,
 } from "./queries";
 
 const localInstant = (day: string, time: string, timeZone: string) => {
@@ -188,7 +189,7 @@ export const publishEvent = Effect.fn("publishEvent")(function* (actor: Account,
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const event = yield* managedEventLock(actor, sql`e.id = ${eventId}`);
-      if (event.status === "cancelled") return yield* new Closed();
+      if (event.hidden || event.status === "cancelled") return yield* new Closed();
       if (event.status === "published") return undefined;
       const [future] = yield* sql`
       select 1 from app.meetings m join app.offerings o on o.id = m.offering_id
@@ -364,7 +365,7 @@ export const setCapacity = Effect.fn("setCapacity")(function* (
 export const myEvents = Effect.fn("myEvents")(function* (actor: Account) {
   const sql = yield* SqlClient;
   const events = yield* sql<OrganizerEvent>`
-    select e.id, e.slug, e.title, e.status, org.name as organizer, org.approved_at is not null as approved,
+    select e.id, e.slug, e.title, e.status, org.name as organizer, ${takenDown(sql)} as hidden,
       to_char(next_date.starts_at at time zone e.timezone, 'YYYY-MM-DD') as "nextDay",
       seats.confirmed, seats.waitlisted
     from app.events e join app.organizations org on org.id = e.org_id
