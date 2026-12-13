@@ -1,18 +1,41 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 
 import type { MapData } from "@/lib/events/map";
 
-// The map needs the browser (WebGL), so it loads after the page. `ssr: false` is only
-// allowed in a Client Component, which is why this wrapper exists.
+function MapPlaceholder() {
+  return (
+    <div className="grid map-frame w-full place-items-center border border-rule bg-muted text-sm text-muted-foreground">
+      Loading map…
+    </div>
+  );
+}
+
 const Canvas = dynamic(() => import("./event-map-canvas"), {
   ssr: false,
-  loading: () => (
-    <div className="map-frame w-full border border-rule bg-muted" aria-hidden="true" />
-  ),
+  loading: MapPlaceholder,
 });
 
+// On phones the map follows the entire timetable. Avoid downloading WebGL and tiles
+// until someone scrolls close or follows the Map link.
 export function EventMap(props: { data: MapData; boroughHrefs: Record<string, string> }) {
-  return <Canvas {...props} />;
+  const frame = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!frame.current) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    observer.observe(frame.current);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={frame}>{visible ? <Canvas {...props} /> : <MapPlaceholder />}</div>;
 }
