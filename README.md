@@ -5,11 +5,24 @@ Events found elsewhere (NYC Parks, Santa's Knights) appear beside them and link 
 
 Stack: Next.js, shadcn/ui, Effect (server and data layer), Supabase (Postgres and Auth), Vercel. One app, pnpm.
 
+## Run locally
+
+Install Node.js 24, pnpm 10 (the repo pins 10.6.5) and start Docker Desktop or Docker Engine.
+Check that `docker ps` works in the same terminal. From a fresh clone run
+
 ```bash
 pnpm install
-cp .env.example .env.local   # then fill it in
-pnpm dev                     # http://localhost:3000
+pnpm local
 ```
+
+Open [localhost:3000](http://localhost:3000). The first run downloads Supabase images, applies migrations
+and adds example accounts and events. No Supabase login, Vercel access or environment file is needed.
+The local command overrides the app's database, Auth and cron settings for that process only.
+`pnpm dev` still uses your own settings, which may point at production.
+
+[Try sign-up, deletion, tickets, check-in and moderation](docs/local.md) with the example accounts.
+Run `pnpm local:check` in another terminal for the Auth lifecycle and full suite including concurrent bookings.
+For everyday tests without Docker, run `pnpm check`.
 
 ## Where things are
 
